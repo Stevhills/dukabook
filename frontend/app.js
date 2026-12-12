@@ -387,17 +387,35 @@ function updateStockScreen() {
 }
 
 function addBulkItem() {
-  let bClass = document.getElementById("bulkClass").value || "General";
+  let bClass = document.getElementById("bulkClass").value.trim() || "General";
   let bName = document.getElementById("bulkName").value.trim();
   let bQty = parseFloat(document.getElementById("bulkQty").value);
   let bCost = parseInt(document.getElementById("bulkCost").value) || 0;
   let bPrice = parseInt(document.getElementById("bulkPrice").value);
 
   if (bName !== "" && !isNaN(bQty) && bQty > 0 && !isNaN(bPrice) && bPrice > 0) {
-    let newStock = { category: bClass, name: bName, qty: bQty, cost: bCost, price: bPrice };
-    stocks.unshift(newStock);
-    localStorage.setItem("shopStocks", JSON.stringify(stocks));
-    syncToBackend("/stocks", newStock);
+    let existingIndex = -1;
+    for (let i = 0; i < stocks.length; i++) {
+      if (stocks[i].name.trim().toLowerCase() === bName.toLowerCase()) {
+        existingIndex = i;
+      }
+    }
+
+    if (existingIndex !== -1) {
+      stocks[existingIndex].qty = stocks[existingIndex].qty + bQty;
+      stocks[existingIndex].category = bClass;
+      if (bCost > 0) {
+        stocks[existingIndex].cost = bCost;
+      }
+      stocks[existingIndex].price = bPrice;
+      localStorage.setItem("shopStocks", JSON.stringify(stocks));
+      syncToBackend("/stocks", stocks[existingIndex]);
+    } else {
+      let newStock = { category: bClass, name: bName, qty: bQty, cost: bCost, price: bPrice };
+      stocks.unshift(newStock);
+      localStorage.setItem("shopStocks", JSON.stringify(stocks));
+      syncToBackend("/stocks", newStock);
+    }
 
     document.getElementById("bulkName").value = "";
     document.getElementById("bulkQty").value = "";
@@ -409,6 +427,7 @@ function addBulkItem() {
     alert("Please enter valid item details.");
   }
 }
+
 
 function restockItem(index) {
   let s = stocks[index];
@@ -767,6 +786,29 @@ function buildClosingReportText() {
   return txt;
 }
 
+function shareOrDownloadFile(filename, textContent, mimeType) {
+  let blob = new Blob([textContent], { type: mimeType });
+  let fileObj = new File([blob], filename, { type: mimeType });
+
+  if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
+    navigator.share({
+      files: [fileObj],
+      title: filename
+    }).catch(function() {
+      console.log("Share cancelled.");
+    });
+  } else {
+    let url = URL.createObjectURL(blob);
+    let a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function() { URL.revokeObjectURL(url); }, 2000);
+  }
+}
+
 function printClosingReport() {
   updateReportsScreen();
   window.print();
@@ -775,13 +817,7 @@ function printClosingReport() {
 function downloadReportDocument() {
   let reportContent = buildClosingReportText();
   let dateSlug = new Date().toISOString().slice(0, 10);
-  let dataStr = "data:text/plain;charset=utf-8," + encodeURIComponent(reportContent);
-  let a = document.createElement("a");
-  a.setAttribute("href", dataStr);
-  a.setAttribute("download", "DukaBook_Report_" + dateSlug + ".txt");
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+  shareOrDownloadFile("DukaBook_Report_" + dateSlug + ".txt", reportContent, "text/plain");
 }
 
 function toggleProfitView() {
@@ -852,13 +888,8 @@ function downloadBackup() {
     ownerPin: ownerPin,
     ownerPhone: ownerPhone
   };
-  let dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupData));
-  let downloadAnchor = document.createElement("a");
-  downloadAnchor.setAttribute("href", dataStr);
-  downloadAnchor.setAttribute("download", "dukabook_backup.json");
-  document.body.appendChild(downloadAnchor);
-  downloadAnchor.click();
-  downloadAnchor.remove();
+  let jsonText = JSON.stringify(backupData, null, 2);
+  shareOrDownloadFile("dukabook_backup.json", jsonText, "application/json");
 }
 
 function restoreBackup(event) {
