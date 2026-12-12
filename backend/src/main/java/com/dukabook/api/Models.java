@@ -76,3 +76,22 @@ class ProductionBatch {
     @Column(name = "started_at")
     public String startedAt;
 }
+@Entity
+@Table(name = "registered_shops")
+class RegisteredShop {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    public Long id;
+
+    @Column(name = "business_name")
+    public String businessName;
+
+    @Column(name = "owner_phone")
+    public String ownerPhone;
+
+    @Column(name = "app_version")
+    public String appVersion;
+
+    @Column(name = "last_active")
+    public String lastActive;
+}

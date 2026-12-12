@@ -1,4 +1,5 @@
 const API_BASE = "http://localhost:8080/api";
+const APP_VERSION = "2.1";
 
 let sales = JSON.parse(localStorage.getItem("shopSales")) || [];
 let debts = JSON.parse(localStorage.getItem("shopDebts")) || [];
@@ -9,6 +10,7 @@ let templates = JSON.parse(localStorage.getItem("shopBatchTemplates")) || [
   { name: "Book Binding Standard", steps: ["Buy Papers", "Ruling", "Counting", "Sewing", "Binding Glue", "Wrapping"] }
 ];
 
+let businessName = localStorage.getItem("shopBusinessName") || "DukaBook Co-Manager";
 let ownerPin = localStorage.getItem("shopOwnerPin") || "1234";
 let ownerPhone = localStorage.getItem("shopOwnerPhone") || "";
 let showProfit = false;
@@ -22,8 +24,32 @@ let trueNetProfit = 0;
 let totalExpectedStockSales = 0;
 let totalMabanjaOwed = 0;
 
+function applyBusinessBranding() {
+  let headerTitle = document.querySelector(".header-bar h1");
+  if (headerTitle) {
+    headerTitle.innerText = businessName;
+  }
+  document.title = businessName + " — DukaBook";
+}
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js");
+  navigator.serviceWorker.register("./sw.js").then(function(reg) {
+    reg.onupdatefound = function() {
+      let newWorker = reg.installing;
+      newWorker.onstatechange = function() {
+        if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
+          alert("DukaBook has been updated to Version " + APP_VERSION + "! Reopen the app to use the latest features.");
+        }
+      };
+    };
+  });
+}
+
+let savedVersion = localStorage.getItem("dukabookVersion");
+if (savedVersion !== APP_VERSION) {
+  localStorage.setItem("dukabookVersion", APP_VERSION);
+  if (savedVersion !== null) {
+    alert("DukaBook updated to Version " + APP_VERSION + "!");
+  }
 }
 
 function syncToBackend(endpoint, payload) {
@@ -36,6 +62,14 @@ function syncToBackend(endpoint, payload) {
   });
 }
 
+function registerShopUser() {
+  syncToBackend("/register-shop", {
+    businessName: businessName,
+    ownerPhone: ownerPhone,
+    appVersion: APP_VERSION,
+    lastActive: getCurrentDateTime()
+  });
+}
 function pullFromMySQL() {
   fetch(API_BASE + "/all")
     .then(function(res) { return res.json(); })
@@ -144,7 +178,6 @@ function calculateTotals() {
   drawerCashExpected = cashSalesTotal - expensesGrandTotal;
   trueNetProfit = grossProfit - expensesGrandTotal;
 }
-
 function updateStockAlertBanner() {
   let alertBox = document.getElementById("stockAlertBox");
   let lowList = [];
@@ -160,12 +193,13 @@ function updateStockAlertBanner() {
     alertBox.innerHTML = "LOW STOCK ALERT: " + lowList.join(", ") + " — Restock soon!";
   } else if (stocks.length === 0) {
     alertBox.className = "alert-ok";
-    alertBox.innerHTML = "Welcome to DukaBook! Go to Page 2 (Stock) to add your shop items.";
+    alertBox.innerHTML = "Welcome to " + businessName + "! Go to Page 2 (Stock) to add your shop items.";
   } else {
     alertBox.className = "alert-ok";
     alertBox.innerHTML = "All " + stocks.length + " shop items are well stocked (" + totalExpectedStockSales.toLocaleString() + " UGX on shelf).";
   }
 }
+
 function populateSaleStockDropdown() {
   let selectBox = document.getElementById("saleStockSelect");
   let html = "<option value='CUSTOM'>-- Or Type Custom / Quick Item Below --</option>";
@@ -203,7 +237,6 @@ function recalcSalePrice() {
     document.getElementById("itemCost").value = Math.round((item.cost || 0) * qtyVal);
   }
 }
-
 function recordSale() {
   let selectedIdx = document.getElementById("saleStockSelect").value;
   let itemInput = document.getElementById("itemName").value.trim();
@@ -385,7 +418,6 @@ function updateStockScreen() {
   document.getElementById("stockList").innerHTML = stockHTML;
   updateStockAlertBanner();
 }
-
 function addBulkItem() {
   let bClass = document.getElementById("bulkClass").value.trim() || "General";
   let bName = document.getElementById("bulkName").value.trim();
@@ -427,7 +459,6 @@ function addBulkItem() {
     alert("Please enter valid item details.");
   }
 }
-
 
 function restockItem(index) {
   let s = stocks[index];
@@ -581,6 +612,7 @@ function finishBatch(batchIndex) {
     }
   }
 }
+
 function updateBatchScreen() {
   populateTemplateDropdown();
   let batchHTML = "";
@@ -633,7 +665,6 @@ function updateBatchScreen() {
 
   document.getElementById("batchContainer").innerHTML = batchHTML;
 }
-
 function updateDebtScreen() {
   let totalOwed = 0;
   let debtHTML = "";
@@ -685,7 +716,7 @@ function sendReminder(index) {
   let d = debts[index];
   let cName = d.customerName || d.name;
   let cItems = d.items || d.item;
-  let message = "Hello " + cName + ", polite reminder from DukaBook regarding your Mabanja balance of " + d.amount.toLocaleString() + " UGX for " + cItems + ". Thank you!";
+  let message = "Hello " + cName + ", polite reminder from " + businessName + " regarding your Mabanja balance of " + d.amount.toLocaleString() + " UGX for " + cItems + ". Thank you!";
   let whatsappLink = "https://wa.me" + d.phone + "?text=" + encodeURIComponent(message);
   window.open(whatsappLink, "_blank");
 }
@@ -705,6 +736,7 @@ function markPaid(index) {
     updateDebtScreen();
   }
 }
+
 function updateExpenseScreen() {
   let totalExp = 0;
   let expHTML = "";
@@ -738,7 +770,6 @@ function addExpense() {
     alert("Please enter a valid expense reason and amount.");
   }
 }
-
 function updateReportsScreen() {
   calculateTotals();
   document.getElementById("repCashSales").innerText = cashSalesTotal.toLocaleString();
@@ -761,7 +792,8 @@ function updateReportsScreen() {
 function buildClosingReportText() {
   calculateTotals();
   let txt = "========================================\n";
-  txt += "    DUKABOOK DAILY CLOSING REPORT\n";
+  txt += "    " + businessName.toUpperCase() + "\n";
+  txt += "    DAILY CLOSING REPORT\n";
   txt += "    Date: " + getCurrentDateTime() + "\n";
   txt += "========================================\n\n";
   txt += "1. FINANCIAL SUMMARY\n";
@@ -860,8 +892,15 @@ function closeDay() {
 function saveOwnerSettings() {
   let currentPinCheck = prompt("Enter current Owner PIN (Default is 1234) to update settings:");
   if (currentPinCheck === ownerPin) {
-    let phoneInput = document.getElementById("ownerPhoneInput").value;
-    let pinInput = document.getElementById("newPinInput").value;
+    let newBizName = prompt("Enter your Business / Shop Name:", businessName);
+    if (newBizName !== null && newBizName.trim() !== "") {
+      businessName = newBizName.trim();
+      localStorage.setItem("shopBusinessName", businessName);
+      applyBusinessBranding();
+    }
+
+    let phoneInput = document.getElementById("ownerPhoneInput").value.trim();
+    let pinInput = document.getElementById("newPinInput").value.trim();
 
     if (phoneInput !== "") {
       ownerPhone = phoneInput;
@@ -871,7 +910,10 @@ function saveOwnerSettings() {
       ownerPin = pinInput;
       localStorage.setItem("shopOwnerPin", ownerPin);
     }
-    alert("Owner settings saved successfully!");
+
+    registerShopUser();
+    updateStockAlertBanner();
+    alert("Business & Owner settings saved!");
   } else {
     alert("Incorrect PIN.");
   }
@@ -879,6 +921,7 @@ function saveOwnerSettings() {
 
 function downloadBackup() {
   let backupData = {
+    businessName: businessName,
     sales: sales,
     debts: debts,
     stocks: stocks,
@@ -898,6 +941,7 @@ function restoreBackup(event) {
     let reader = new FileReader();
     reader.onload = function(e) {
       let loaded = JSON.parse(e.target.result);
+      businessName = loaded.businessName || businessName;
       sales = loaded.sales || [];
       debts = loaded.debts || [];
       stocks = loaded.stocks || [];
@@ -907,6 +951,7 @@ function restoreBackup(event) {
       ownerPin = loaded.ownerPin || "1234";
       ownerPhone = loaded.ownerPhone || "";
 
+      localStorage.setItem("shopBusinessName", businessName);
       localStorage.setItem("shopSales", JSON.stringify(sales));
       localStorage.setItem("shopDebts", JSON.stringify(debts));
       localStorage.setItem("shopStocks", JSON.stringify(stocks));
@@ -916,6 +961,7 @@ function restoreBackup(event) {
       localStorage.setItem("shopOwnerPin", ownerPin);
       localStorage.setItem("shopOwnerPhone", ownerPhone);
 
+      applyBusinessBranding();
       document.getElementById("ownerPhoneInput").value = ownerPhone;
       updateSalesScreen();
       updateStockScreen();
@@ -928,6 +974,16 @@ function restoreBackup(event) {
   }
 }
 
+if (!localStorage.getItem("shopBusinessName")) {
+  let firstTimeName = prompt("Welcome to DukaBook! Enter your Shop or Business Name:");
+  if (firstTimeName !== null && firstTimeName.trim() !== "") {
+    businessName = firstTimeName.trim();
+    localStorage.setItem("shopBusinessName", businessName);
+    registerShopUser();
+  }
+}
+
+applyBusinessBranding();
 document.getElementById("ownerPhoneInput").value = ownerPhone;
 updateClock();
 setInterval(updateClock, 30000);

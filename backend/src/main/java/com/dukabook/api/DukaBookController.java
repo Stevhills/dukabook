@@ -14,6 +14,7 @@ public class DukaBookController {
     @Autowired private DebtRepository debtRepo;
     @Autowired private ExpenseRepository expenseRepo;
     @Autowired private BatchRepository batchRepo;
+    @Autowired private RegisteredShopRepository shopRepo;
 
     @GetMapping("/all")
     public Map<String, Object> loadAllShopData() {
@@ -27,17 +28,46 @@ public class DukaBookController {
     }
 
     @PostMapping("/stocks")
-    public Stock saveStock(@RequestBody Stock s) { return stockRepo.save(s); }
+    public Stock saveStock(@RequestBody Stock s) {
+        return stockRepo.save(s);
+    }
 
     @PostMapping("/sales")
-    public Sale saveSale(@RequestBody Sale s) { return saleRepo.save(s); }
+    public Sale saveSale(@RequestBody Sale s) {
+        return saleRepo.save(s);
+    }
 
     @PostMapping("/debts")
-    public MabanjaDebt saveDebt(@RequestBody MabanjaDebt d) { return debtRepo.save(d); }
+    public MabanjaDebt saveDebt(@RequestBody MabanjaDebt d) {
+        return debtRepo.save(d);
+    }
 
     @PostMapping("/expenses")
-    public Expense saveExpense(@RequestBody Expense e) { return expenseRepo.save(e); }
+    public Expense saveExpense(@RequestBody Expense e) {
+        return expenseRepo.save(e);
+    }
 
     @PostMapping("/batches")
-    public ProductionBatch saveBatch(@RequestBody ProductionBatch b) { return batchRepo.save(b); }
+    public ProductionBatch saveBatch(@RequestBody ProductionBatch b) {
+        return batchRepo.save(b);
+    }
+
+    @PostMapping("/register-shop")
+    public RegisteredShop registerShop(@RequestBody RegisteredShop incoming) {
+        List<RegisteredShop> existing = shopRepo.findAll();
+        for (RegisteredShop s : existing) {
+            if (s.businessName != null && s.businessName.equalsIgnoreCase(incoming.businessName)) {
+                s.ownerPhone = incoming.ownerPhone;
+                s.appVersion = incoming.appVersion;
+                s.lastActive = incoming.lastActive;
+                return shopRepo.save(s);
+            }
+        }
+        return shopRepo.save(incoming);
+    }
+
+    @GetMapping("/shops")
+    public List<RegisteredShop> getAllRegisteredShops() {
+        return shopRepo.findAll();
+    }
 }
