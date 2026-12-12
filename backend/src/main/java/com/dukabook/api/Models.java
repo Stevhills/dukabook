@@ -83,6 +83,9 @@ class RegisteredShop {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     public Long id;
 
+    @Column(name = "owner_name")
+    public String ownerName;
+
     @Column(name = "business_name")
     public String businessName;
 
@@ -94,4 +97,7 @@ class RegisteredShop {
 
     @Column(name = "last_active")
     public String lastActive;
+
+    @Column(name = "full_backup_json", columnDefinition = "LONGTEXT")
+    public String fullBackupJson;
 }

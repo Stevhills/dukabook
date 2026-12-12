@@ -1,5 +1,5 @@
 const API_BASE = "http://localhost:8080/api";
-const APP_VERSION = "2.1";
+const APP_VERSION = "3.0";
 
 let sales = JSON.parse(localStorage.getItem("shopSales")) || [];
 let debts = JSON.parse(localStorage.getItem("shopDebts")) || [];
@@ -10,9 +10,12 @@ let templates = JSON.parse(localStorage.getItem("shopBatchTemplates")) || [
   { name: "Book Binding Standard", steps: ["Buy Papers", "Ruling", "Counting", "Sewing", "Binding Glue", "Wrapping"] }
 ];
 
-let businessName = localStorage.getItem("shopBusinessName") || "DukaBook Co-Manager";
-let ownerPin = localStorage.getItem("shopOwnerPin") || "1234";
+let ownerName = localStorage.getItem("shopOwnerName") || "";
 let ownerPhone = localStorage.getItem("shopOwnerPhone") || "";
+let businessName = localStorage.getItem("shopBusinessName") || "";
+let ownerPin = localStorage.getItem("shopOwnerPin") || "1234";
+let currentLang = localStorage.getItem("dukabookLang") || "EN";
+let hasPendingSync = localStorage.getItem("dukabookPendingSync") === "true";
 let showProfit = false;
 
 let cashSalesTotal = 0;
@@ -23,13 +26,237 @@ let drawerCashExpected = 0;
 let trueNetProfit = 0;
 let totalExpectedStockSales = 0;
 let totalMabanjaOwed = 0;
+const LANG_DICT = {
+  EN: {
+    langBtn: "Luganda",
+    welcomeTitle: "Welcome to DukaBook!",
+    welcomeDesc: "Register your shop once to unlock your offline & cloud business notebook.",
+    regName: "Your Full Name",
+    regPhone: "Your Phone Number (WhatsApp / MoMo)",
+    regShop: "Your Shop / Business Name",
+    startApp: "Save & Open My DukaBook",
+    navSales: "Sales",
+    navStock: "Stock",
+    navBatch: "Batch",
+    navDebt: "Mabanja",
+    navExpenses: "Expenses",
+    titleSales: "Daily Sales & Cash Drawer",
+    cashDrawer: "Expected Cash in Drawer:",
+    momoRec: "MoMo / Airtel Received:",
+    totalSales: "Total Day Sales:",
+    shelfSales: "Expected Sales on Shelf:",
+    netProfit: "Owner Net Profit:",
+    pickStock: "Pick Item from Stock (Auto-Deducts Quantity)",
+    itemName: "Item Name",
+    qtySold: "Quantity Sold (e.g. 1, 2, or 0.5)",
+    sellPrice: "Total Agreed Selling Price (UGX)",
+    costPrice: "Total Cost Price (UGX - Optional)",
+    payMethod: "Payment Method",
+    saveSale: "Save Sale & Deduct Stock",
+    thItem: "Item & Time",
+    thQty: "Qty",
+    thPay: "Pay",
+    thAmt: "Amount",
+    thVoid: "Void",
+    toggleProfit: "Show / Hide Owner Net Profit (PIN)",
+    titleStock: "Shop Stock & Shelf Value",
+    stockCount: "Total Products Listed:",
+    stockVal: "Total Expected Sales Value:",
+    bulkClass: "Shop Class / Category",
+    bulkName: "Item Name",
+    bulkQty: "Opening Quantity in Stock",
+    bulkCost: "Buying Cost per 1 Unit (UGX)",
+    bulkPrice: "Default Selling Price per 1 Unit (UGX)",
+    addStock: "+ Add Item to Stock",
+    searchStock: "Search or Filter Stock",
+    titleBatch: "Step-by-Step Production Batch",
+    startBatch: "Start Production Batch",
+    titleDebt: "Mabanja Customer Credit Book",
+    totalDebt: "Total Unpaid Mabanja:",
+    debtCount: "Customers Owing:",
+    debtorName: "Customer Name",
+    debtorPhone: "Customer Phone (e.g. 256772123456)",
+    debtItem: "Items Taken",
+    debtAmt: "Total Amount Owed (UGX)",
+    addDebt: "Save to Mabanja Book",
+    titleExp: "Expenses & Daily Closing Report",
+    expTotal: "Today's Cash Expenses:",
+    logExp: "Log Daily Cash Expense",
+    addExp: "Save Cash Expense"
+  },
+  LUG: {
+    langBtn: "English",
+    welcomeTitle: "Tukusanyukidde ku DukaBook!",
+    welcomeDesc: "Wandiika edduuka lyo omulundi gumu otandike okukozesa ekitabo kyo.",
+    regName: "Amannya go gonna",
+    regPhone: "Ennamba y'essimu yo (WhatsApp / MoMo)",
+    regShop: "Erinnya ly'Edduuka / Bizinensi yo",
+    startApp: "Tereka & Ggulawo DukaBook",
+    navSales: "Okutunda",
+    navStock: "Ebintu",
+    navBatch: "Okukola",
+    navDebt: "Amabanja",
+    navExpenses: "Ebisasaanyiziddwa",
+    titleSales: "Okutunda kw'Olunaku & Ddrowa",
+    cashDrawer: "Ssente ezisuubirwa mu Ddrowa:",
+    momoRec: "MoMo / Airtel ezifuniddwa:",
+    totalSales: "Okutunda kwonna okw'Olunaku:",
+    shelfSales: "Ssente ezisuubirwa mu Bintu ebisigadde:",
+    netProfit: "Amagoba ga Nannyini Dduuka:",
+    pickStock: "Londa Ekintu mu Stock (Kikendeeza obungi kyokka)",
+    itemName: "Erinnya ly'Ekintu",
+    qtySold: "Obungi bwe batutte (okugeza: 1, 2, oba 0.5)",
+    sellPrice: "Omuwendo gwonna gwe bakkiriziganyizza (UGX)",
+    costPrice: "Omuwendo gwe wakigulako (UGX - Si kya tteeka)",
+    payMethod: "Engeri y'Okusasula",
+    saveSale: "Tereka Okutunda & Kendeeza Stock",
+    thItem: "Ekintu & Essaawa",
+    thQty: "Obungi",
+    thPay: "Enkola",
+    thAmt: "Ssente",
+    thVoid: "Sazaamu",
+    toggleProfit: "Laga / Kweka Amagoba (PIN)",
+    titleStock: "Ebintu ebiri mu Dduuka (Stock)",
+    stockCount: "Ebintu byonna ebiwandiikiddwa:",
+    stockVal: "Omuwendo gw'Ebintu byonna ebiri mu dduuka:",
+    bulkClass: "Ekika ky'Ebintu",
+    bulkName: "Erinnya ly'Ekintu",
+    bulkQty: "Obungi obuliwo kati",
+    bulkCost: "Omuwendo ogugula 1 (UGX)",
+    bulkPrice: "Omuwendo ogutunda 1 (UGX)",
+    addStock: "+ Gatta Ekintu mu Stock",
+    searchStock: "Noonya Ekintu mu Stock",
+    titleBatch: "Okukola Ebintu Omutendera ku Mutendera",
+    startBatch: "Tandika Okukola Ebintu",
+    titleDebt: "Ekitabo ky'Amabanja ga Bakasitoma",
+    totalDebt: "Amabanja gonna agatasasuddwa:",
+    debtCount: "Abantu abalina amabanja:",
+    debtorName: "Erinnya lya Kasitoma",
+    debtorPhone: "Essimu ya Kasitoma (2567...)",
+    debtItem: "Ebintu bye yatwala",
+    debtAmt: "Ssente zonna z'abanja (UGX)",
+    addDebt: "Tereka mu Kitabo ky'Amabanja",
+    titleExp: "Ebisasaanyiziddwa & Alipoota y'Olunaku",
+    expTotal: "Ssente ezisaasaanyiziddwa leero:",
+    logExp: "Wandiika Ssente ezisaasaanyiziddwa",
+    addExp: "Tereka Ssente ezisaasaanyiziddwa"
+  }
+};
+function applyLanguage() {
+  let d = LANG_DICT[currentLang] || LANG_DICT.EN;
+  let map = {
+    langToggleBtn: d.langBtn,
+    lblWelcomeTitle: d.welcomeTitle,
+    lblWelcomeDesc: d.welcomeDesc,
+    lblRegName: d.regName,
+    lblRegPhone: d.regPhone,
+    lblRegShop: d.regShop,
+    btnStartApp: d.startApp,
+    navTxtSales: d.navSales,
+    navTxtStock: d.navStock,
+    navTxtBatch: d.navBatch,
+    navTxtDebt: d.navDebt,
+    navTxtExpenses: d.navExpenses,
+    titlePageSales: d.titleSales,
+    lblCashDrawer: d.cashDrawer,
+    lblMomoRec: d.momoRec,
+    lblTotalSales: d.totalSales,
+    lblShelfSales: d.shelfSales,
+    lblNetProfit: d.netProfit,
+    lblPickStock: d.pickStock,
+    lblItemName: d.itemName,
+    lblQtySold: d.qtySold,
+    lblSellPrice: d.sellPrice,
+    lblCostPrice: d.costPrice,
+    lblPayMethod: d.payMethod,
+    btnSaveSale: d.saveSale,
+    thSaleItem: d.thItem,
+    thSaleQty: d.thQty,
+    thSalePay: d.thPay,
+    thSaleAmt: d.thAmt,
+    thSaleVoid: d.thVoid,
+    btnToggleProfit: d.toggleProfit,
+    titlePageStock: d.titleStock,
+    lblStockCount: d.stockCount,
+    lblStockVal: d.stockVal,
+    lblBulkClass: d.bulkClass,
+    lblBulkName: d.bulkName,
+    lblBulkQty: d.bulkQty,
+    lblBulkCost: d.bulkCost,
+    lblBulkPrice: d.bulkPrice,
+    btnAddStock: d.addStock,
+    lblSearchStock: d.searchStock,
+    titlePageBatch: d.titleBatch,
+    btnStartBatch: d.startBatch,
+    titlePageDebt: d.titleDebt,
+    lblTotalDebt: d.totalDebt,
+    lblDebtCount: d.debtCount,
+    lblDebtorName: d.debtorName,
+    lblDebtorPhone: d.debtorPhone,
+    lblDebtItem: d.debtItem,
+    lblDebtAmt: d.debtAmt,
+    btnAddDebt: d.addDebt,
+    titlePageExp: d.titleExp,
+    lblExpTotal: d.expTotal,
+    lblLogExp: d.logExp,
+    btnAddExp: d.addExp
+  };
+
+  for (let id in map) {
+    let el = document.getElementById(id);
+    if (el) {
+      el.innerText = map[id];
+    }
+  }
+}
+
+function toggleLanguage() {
+  currentLang = currentLang === "EN" ? "LUG" : "EN";
+  localStorage.setItem("dukabookLang", currentLang);
+  applyLanguage();
+}
 
 function applyBusinessBranding() {
-  let headerTitle = document.querySelector(".header-bar h1");
-  if (headerTitle) {
-    headerTitle.innerText = businessName;
+  let displayTitle = businessName !== "" ? businessName : "DukaBook Co-Manager";
+  document.getElementById("appHeaderTitle").innerText = displayTitle;
+  document.title = displayTitle + " — DukaBook";
+}
+
+function checkOnboardingStatus() {
+  if (ownerName === "" || ownerPhone === "" || businessName === "") {
+    document.getElementById("onboardingGate").classList.remove("hidden");
+    document.getElementById("mainAppContainer").classList.add("hidden");
+  } else {
+    document.getElementById("onboardingGate").classList.add("hidden");
+    document.getElementById("mainAppContainer").classList.remove("hidden");
+    applyBusinessBranding();
   }
-  document.title = businessName + " — DukaBook";
+}
+
+function completeRegistration() {
+  let rName = document.getElementById("regOwnerName").value.trim();
+  let rPhone = document.getElementById("regOwnerPhone").value.trim();
+  let rShop = document.getElementById("regShopName").value.trim();
+
+  if (rName !== "" && rPhone !== "" && rShop !== "") {
+    ownerName = rName;
+    ownerPhone = rPhone;
+    businessName = rShop;
+
+    localStorage.setItem("shopOwnerName", ownerName);
+    localStorage.setItem("shopOwnerPhone", ownerPhone);
+    localStorage.setItem("shopBusinessName", businessName);
+
+    document.getElementById("ownerNameInput").value = ownerName;
+    document.getElementById("shopNameInput").value = businessName;
+    document.getElementById("ownerPhoneInput").value = ownerPhone;
+
+    checkOnboardingStatus();
+    markDataChanged();
+    updateStockAlertBanner();
+  } else {
+    alert("Please enter your Full Name, Phone Number, and Shop Name to continue.");
+  }
 }
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").then(function(reg) {
@@ -52,54 +279,85 @@ if (savedVersion !== APP_VERSION) {
   }
 }
 
-function syncToBackend(endpoint, payload) {
-  fetch(API_BASE + endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
-  }).catch(function() {
-    console.log("Offline mode: saved locally in browser.");
-  });
+function updateSyncBadge(isSynced) {
+  let badge = document.getElementById("syncStatusBadge");
+  if (!badge) return;
+  if (isSynced) {
+    badge.className = "sync-pill sync-online";
+    badge.innerText = "Cloud Synced";
+  } else {
+    badge.className = "sync-pill";
+    badge.innerText = navigator.onLine ? "Syncing..." : "Offline (Saved on Phone)";
+  }
 }
 
-function registerShopUser() {
-  syncToBackend("/register-shop", {
+function markDataChanged() {
+  hasPendingSync = true;
+  localStorage.setItem("dukabookPendingSync", "true");
+  updateSyncBadge(false);
+  if (navigator.onLine) {
+    triggerCloudBackup(false);
+  }
+}
+
+function triggerCloudBackup(isManual) {
+  if (ownerPhone === "" || businessName === "") return;
+
+  let fullSnapshot = JSON.stringify({
+    ownerName: ownerName,
     businessName: businessName,
     ownerPhone: ownerPhone,
-    appVersion: APP_VERSION,
-    lastActive: getCurrentDateTime()
+    sales: sales,
+    debts: debts,
+    stocks: stocks,
+    expenses: expenses,
+    batches: batches,
+    templates: templates
+  });
+
+  fetch(API_BASE + "/register-shop", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ownerName: ownerName,
+      businessName: businessName,
+      ownerPhone: ownerPhone,
+      appVersion: APP_VERSION,
+      lastActive: getCurrentDateTime(),
+      fullBackupJson: fullSnapshot
+    })
+  })
+  .then(function(res) {
+    if (res.ok) {
+      hasPendingSync = false;
+      localStorage.setItem("dukabookPendingSync", "false");
+      updateSyncBadge(true);
+      if (isManual) {
+        alert("Cloud backup uploaded successfully!");
+      }
+    }
+  })
+  .catch(function() {
+    updateSyncBadge(false);
+    if (isManual) {
+      alert("No internet connection. Your data is safely saved on this phone and will upload automatically when data returns.");
+    }
   });
 }
-function pullFromMySQL() {
-  fetch(API_BASE + "/all")
-    .then(function(res) { return res.json(); })
-    .then(function(data) {
-      if (data.stocks && data.stocks.length > 0) {
-        stocks = data.stocks;
-        localStorage.setItem("shopStocks", JSON.stringify(stocks));
-      }
-      if (data.sales && data.sales.length > 0) {
-        sales = data.sales;
-        localStorage.setItem("shopSales", JSON.stringify(sales));
-      }
-      if (data.debts && data.debts.length > 0) {
-        debts = data.debts;
-        localStorage.setItem("shopDebts", JSON.stringify(debts));
-      }
-      if (data.expenses && data.expenses.length > 0) {
-        expenses = data.expenses;
-        localStorage.setItem("shopExpenses", JSON.stringify(expenses));
-      }
-      updateStockScreen();
-      updateSalesScreen();
-      updateDebtScreen();
-      updateExpenseScreen();
-    })
-    .catch(function() {
-      console.log("Running offline with localStorage.");
-    });
-}
 
+window.addEventListener("online", function() {
+  triggerCloudBackup(false);
+});
+
+window.addEventListener("offline", function() {
+  updateSyncBadge(false);
+});
+
+setInterval(function() {
+  if (navigator.onLine && hasPendingSync) {
+    triggerCloudBackup(false);
+  }
+}, 15000);
 function getCurrentDateTime() {
   let now = new Date();
   let dateStr = now.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
@@ -112,6 +370,7 @@ function updateClock() {
   document.getElementById("liveDateTime").innerText = stamp;
   document.getElementById("reportDateLabel").innerText = stamp;
 }
+
 function openPage(pageName) {
   document.getElementById("pageSales").classList.add("hidden");
   document.getElementById("pageStock").classList.add("hidden");
@@ -193,7 +452,7 @@ function updateStockAlertBanner() {
     alertBox.innerHTML = "LOW STOCK ALERT: " + lowList.join(", ") + " — Restock soon!";
   } else if (stocks.length === 0) {
     alertBox.className = "alert-ok";
-    alertBox.innerHTML = "Welcome to " + businessName + "! Go to Page 2 (Stock) to add your shop items.";
+    alertBox.innerHTML = "Welcome " + ownerName + "! Go to Stock to add your shop items.";
   } else {
     alertBox.className = "alert-ok";
     alertBox.innerHTML = "All " + stocks.length + " shop items are well stocked (" + totalExpectedStockSales.toLocaleString() + " UGX on shelf).";
@@ -237,6 +496,7 @@ function recalcSalePrice() {
     document.getElementById("itemCost").value = Math.round((item.cost || 0) * qtyVal);
   }
 }
+
 function recordSale() {
   let selectedIdx = document.getElementById("saleStockSelect").value;
   let itemInput = document.getElementById("itemName").value.trim();
@@ -255,7 +515,6 @@ function recordSale() {
       if (stocks[stockIndexNum].qty >= qtySold) {
         stocks[stockIndexNum].qty = stocks[stockIndexNum].qty - qtySold;
         localStorage.setItem("shopStocks", JSON.stringify(stocks));
-        syncToBackend("/stocks", stocks[stockIndexNum]);
       } else {
         alert("Not enough stock! Only " + stocks[stockIndexNum].qty + " left.");
         canSave = false;
@@ -271,29 +530,26 @@ function recordSale() {
         }
       }
 
-      let saleRecord = {
-        name: itemInput,
-        qty: qtySold,
-        stockIdx: stockIndexNum,
-        amount: amountInput,
-        cost: costInput,
-        method: methodInput,
-        recordedAt: nowStamp
-      };
-
       if (existingIndex !== -1) {
         sales[existingIndex].name = itemInput;
         sales[existingIndex].qty = (sales[existingIndex].qty || 1) + qtySold;
         sales[existingIndex].amount = sales[existingIndex].amount + amountInput;
         sales[existingIndex].cost = (sales[existingIndex].cost || 0) + costInput;
         sales[existingIndex].recordedAt = nowStamp;
-        saleRecord = sales[existingIndex];
       } else {
-        sales.unshift(saleRecord);
+        sales.unshift({
+          name: itemInput,
+          qty: qtySold,
+          stockIdx: stockIndexNum,
+          amount: amountInput,
+          cost: costInput,
+          method: methodInput,
+          recordedAt: nowStamp
+        });
       }
 
       localStorage.setItem("shopSales", JSON.stringify(sales));
-      syncToBackend("/sales", saleRecord);
+      markDataChanged();
 
       document.getElementById("saleStockSelect").value = "CUSTOM";
       document.getElementById("itemName").value = "";
@@ -308,7 +564,6 @@ function recordSale() {
     alert("Please enter a valid item, quantity, and selling price.");
   }
 }
-
 function voidSale(index) {
   let s = sales[index];
   let displayTitle = s.name || s.item || "Item";
@@ -318,16 +573,17 @@ function voidSale(index) {
     if (s.stockIdx !== undefined && s.stockIdx >= 0 && stocks[s.stockIdx]) {
       stocks[s.stockIdx].qty = stocks[s.stockIdx].qty + displayQty;
       localStorage.setItem("shopStocks", JSON.stringify(stocks));
-      syncToBackend("/stocks", stocks[s.stockIdx]);
     }
     sales.splice(index, 1);
     localStorage.setItem("shopSales", JSON.stringify(sales));
+    markDataChanged();
     updateStockScreen();
     updateSalesScreen();
   } else {
     alert("Access Denied: Only the Shop Owner can void a sale.");
   }
 }
+
 function updateSalesScreen() {
   calculateTotals();
   let listHTML = "";
@@ -364,7 +620,6 @@ function updateSalesScreen() {
   updateStockAlertBanner();
   updateReportsScreen();
 }
-
 function refreshClassDropdown() {
   let filterSelect = document.getElementById("filterClass");
   let currentSelection = filterSelect.value;
@@ -418,6 +673,7 @@ function updateStockScreen() {
   document.getElementById("stockList").innerHTML = stockHTML;
   updateStockAlertBanner();
 }
+
 function addBulkItem() {
   let bClass = document.getElementById("bulkClass").value.trim() || "General";
   let bName = document.getElementById("bulkName").value.trim();
@@ -440,14 +696,12 @@ function addBulkItem() {
         stocks[existingIndex].cost = bCost;
       }
       stocks[existingIndex].price = bPrice;
-      localStorage.setItem("shopStocks", JSON.stringify(stocks));
-      syncToBackend("/stocks", stocks[existingIndex]);
     } else {
-      let newStock = { category: bClass, name: bName, qty: bQty, cost: bCost, price: bPrice };
-      stocks.unshift(newStock);
-      localStorage.setItem("shopStocks", JSON.stringify(stocks));
-      syncToBackend("/stocks", newStock);
+      stocks.unshift({ category: bClass, name: bName, qty: bQty, cost: bCost, price: bPrice });
     }
+
+    localStorage.setItem("shopStocks", JSON.stringify(stocks));
+    markDataChanged();
 
     document.getElementById("bulkName").value = "";
     document.getElementById("bulkQty").value = "";
@@ -467,7 +721,7 @@ function restockItem(index) {
   if (!isNaN(addedQty) && addedQty > 0) {
     s.qty = s.qty + addedQty;
     localStorage.setItem("shopStocks", JSON.stringify(stocks));
-    syncToBackend("/stocks", s);
+    markDataChanged();
     updateStockScreen();
     updateSalesScreen();
   }
@@ -480,7 +734,7 @@ function editItemPrice(index) {
   if (!isNaN(newPrice) && newPrice > 0) {
     s.price = newPrice;
     localStorage.setItem("shopStocks", JSON.stringify(stocks));
-    syncToBackend("/stocks", s);
+    markDataChanged();
     updateStockScreen();
     updateSalesScreen();
   }
@@ -509,6 +763,7 @@ function saveProcessTemplate() {
     }
     templates.unshift({ name: tName, steps: cleanSteps });
     localStorage.setItem("shopBatchTemplates", JSON.stringify(templates));
+    markDataChanged();
     document.getElementById("templateName").value = "";
     document.getElementById("templateSteps").value = "";
     populateTemplateDropdown();
@@ -537,24 +792,16 @@ function startNewBatch() {
   }
 
   if (pName !== "" && !isNaN(pQty) && pQty > 0) {
-    let newBatch = {
+    batches.unshift({
       name: pName,
       targetQty: pQty,
       totalSpent: 0,
       plannedSteps: planned,
       completedSteps: [],
       startedAt: getCurrentDateTime()
-    };
-    batches.unshift(newBatch);
-    localStorage.setItem("shopBatches", JSON.stringify(batches));
-    syncToBackend("/batches", {
-      productName: pName,
-      targetQty: pQty,
-      totalSpent: 0,
-      plannedSteps: JSON.stringify(planned),
-      completedSteps: "[]",
-      startedAt: newBatch.startedAt
     });
+    localStorage.setItem("shopBatches", JSON.stringify(batches));
+    markDataChanged();
 
     document.getElementById("batchProductName").value = "";
     document.getElementById("batchTargetQty").value = "";
@@ -577,6 +824,7 @@ function addBatchStep(batchIndex) {
     });
     batches[batchIndex].totalSpent = batches[batchIndex].totalSpent + stepCostInput;
     localStorage.setItem("shopBatches", JSON.stringify(batches));
+    markDataChanged();
     updateBatchScreen();
   } else {
     alert("Please enter the stage name and its cost.");
@@ -592,19 +840,17 @@ function finishBatch(batchIndex) {
     let unitSellPrice = parseInt(prompt("Total spent: " + b.totalSpent.toLocaleString() + " UGX.\nCost per 1 unit: " + unitProductionCost.toLocaleString() + " UGX.\n\nEnter Selling Price per 1 unit (UGX):"));
 
     if (!isNaN(unitSellPrice) && unitSellPrice > 0) {
-      let finishedStock = {
+      stocks.unshift({
         category: "Stationery & Books",
         name: b.name,
         qty: finalGoodQty,
         cost: unitProductionCost,
         price: unitSellPrice
-      };
-      stocks.unshift(finishedStock);
+      });
       localStorage.setItem("shopStocks", JSON.stringify(stocks));
-      syncToBackend("/stocks", finishedStock);
-
       batches.splice(batchIndex, 1);
       localStorage.setItem("shopBatches", JSON.stringify(batches));
+      markDataChanged();
       updateBatchScreen();
       updateStockScreen();
       updateSalesScreen();
@@ -697,10 +943,9 @@ function addDebt() {
   let amountVal = parseInt(document.getElementById("debtAmount").value);
 
   if (nameVal !== "" && phoneVal !== "" && !isNaN(amountVal) && amountVal > 0) {
-    let newDebt = { customerName: nameVal, phone: phoneVal, items: itemVal, amount: amountVal, recordedAt: getCurrentDateTime() };
-    debts.unshift(newDebt);
+    debts.unshift({ customerName: nameVal, phone: phoneVal, items: itemVal, amount: amountVal, recordedAt: getCurrentDateTime() });
     localStorage.setItem("shopDebts", JSON.stringify(debts));
-    syncToBackend("/debts", newDebt);
+    markDataChanged();
 
     document.getElementById("debtorName").value = "";
     document.getElementById("debtorPhone").value = "";
@@ -725,13 +970,11 @@ function markPaid(index) {
   let d = debts[index];
   let cName = d.customerName || d.name;
   if (confirm("Did " + cName + " pay " + d.amount.toLocaleString() + " UGX? This will add it to today's cash drawer.")) {
-    let paidRecord = { name: "Mabanja Paid: " + cName, qty: 1, stockIdx: -1, amount: d.amount, cost: 0, method: "CASH", recordedAt: getCurrentDateTime() };
-    sales.unshift(paidRecord);
+    sales.unshift({ name: "Mabanja Paid: " + cName, qty: 1, stockIdx: -1, amount: d.amount, cost: 0, method: "CASH", recordedAt: getCurrentDateTime() });
     localStorage.setItem("shopSales", JSON.stringify(sales));
-    syncToBackend("/sales", paidRecord);
-
     debts.splice(index, 1);
     localStorage.setItem("shopDebts", JSON.stringify(debts));
+    markDataChanged();
     updateSalesScreen();
     updateDebtScreen();
   }
@@ -758,10 +1001,9 @@ function addExpense() {
   let amountVal = parseInt(document.getElementById("expAmount").value);
 
   if (reasonVal !== "" && !isNaN(amountVal) && amountVal > 0) {
-    let newExp = { reason: reasonVal, amount: amountVal, recordedAt: getCurrentDateTime() };
-    expenses.unshift(newExp);
+    expenses.unshift({ reason: reasonVal, amount: amountVal, recordedAt: getCurrentDateTime() });
     localStorage.setItem("shopExpenses", JSON.stringify(expenses));
-    syncToBackend("/expenses", newExp);
+    markDataChanged();
 
     document.getElementById("expReason").value = "";
     document.getElementById("expAmount").value = "";
@@ -793,6 +1035,7 @@ function buildClosingReportText() {
   calculateTotals();
   let txt = "========================================\n";
   txt += "    " + businessName.toUpperCase() + "\n";
+  txt += "    Owner: " + ownerName + " (" + ownerPhone + ")\n";
   txt += "    DAILY CLOSING REPORT\n";
   txt += "    Date: " + getCurrentDateTime() + "\n";
   txt += "========================================\n\n";
@@ -881,6 +1124,7 @@ function closeDay() {
       localStorage.removeItem("shopSales");
       localStorage.removeItem("shopExpenses");
       showProfit = false;
+      markDataChanged();
       updateSalesScreen();
       updateExpenseScreen();
     }
@@ -892,18 +1136,22 @@ function closeDay() {
 function saveOwnerSettings() {
   let currentPinCheck = prompt("Enter current Owner PIN (Default is 1234) to update settings:");
   if (currentPinCheck === ownerPin) {
-    let newBizName = prompt("Enter your Business / Shop Name:", businessName);
-    if (newBizName !== null && newBizName.trim() !== "") {
-      businessName = newBizName.trim();
+    let newOwner = document.getElementById("ownerNameInput").value.trim();
+    let newShop = document.getElementById("shopNameInput").value.trim();
+    let newPhone = document.getElementById("ownerPhoneInput").value.trim();
+    let pinInput = document.getElementById("newPinInput").value.trim();
+
+    if (newOwner !== "") {
+      ownerName = newOwner;
+      localStorage.setItem("shopOwnerName", ownerName);
+    }
+    if (newShop !== "") {
+      businessName = newShop;
       localStorage.setItem("shopBusinessName", businessName);
       applyBusinessBranding();
     }
-
-    let phoneInput = document.getElementById("ownerPhoneInput").value.trim();
-    let pinInput = document.getElementById("newPinInput").value.trim();
-
-    if (phoneInput !== "") {
-      ownerPhone = phoneInput;
+    if (newPhone !== "") {
+      ownerPhone = newPhone;
       localStorage.setItem("shopOwnerPhone", ownerPhone);
     }
     if (pinInput.length === 4) {
@@ -911,9 +1159,9 @@ function saveOwnerSettings() {
       localStorage.setItem("shopOwnerPin", ownerPin);
     }
 
-    registerShopUser();
+    markDataChanged();
     updateStockAlertBanner();
-    alert("Business & Owner settings saved!");
+    alert("Owner & Business profile saved!");
   } else {
     alert("Incorrect PIN.");
   }
@@ -921,15 +1169,16 @@ function saveOwnerSettings() {
 
 function downloadBackup() {
   let backupData = {
+    ownerName: ownerName,
     businessName: businessName,
+    ownerPhone: ownerPhone,
     sales: sales,
     debts: debts,
     stocks: stocks,
     expenses: expenses,
     batches: batches,
     templates: templates,
-    ownerPin: ownerPin,
-    ownerPhone: ownerPhone
+    ownerPin: ownerPin
   };
   let jsonText = JSON.stringify(backupData, null, 2);
   shareOrDownloadFile("dukabook_backup.json", jsonText, "application/json");
@@ -941,7 +1190,9 @@ function restoreBackup(event) {
     let reader = new FileReader();
     reader.onload = function(e) {
       let loaded = JSON.parse(e.target.result);
+      ownerName = loaded.ownerName || ownerName;
       businessName = loaded.businessName || businessName;
+      ownerPhone = loaded.ownerPhone || ownerPhone;
       sales = loaded.sales || [];
       debts = loaded.debts || [];
       stocks = loaded.stocks || [];
@@ -949,9 +1200,10 @@ function restoreBackup(event) {
       batches = loaded.batches || [];
       templates = loaded.templates || templates;
       ownerPin = loaded.ownerPin || "1234";
-      ownerPhone = loaded.ownerPhone || "";
 
+      localStorage.setItem("shopOwnerName", ownerName);
       localStorage.setItem("shopBusinessName", businessName);
+      localStorage.setItem("shopOwnerPhone", ownerPhone);
       localStorage.setItem("shopSales", JSON.stringify(sales));
       localStorage.setItem("shopDebts", JSON.stringify(debts));
       localStorage.setItem("shopStocks", JSON.stringify(stocks));
@@ -959,10 +1211,12 @@ function restoreBackup(event) {
       localStorage.setItem("shopBatches", JSON.stringify(batches));
       localStorage.setItem("shopBatchTemplates", JSON.stringify(templates));
       localStorage.setItem("shopOwnerPin", ownerPin);
-      localStorage.setItem("shopOwnerPhone", ownerPhone);
 
-      applyBusinessBranding();
+      document.getElementById("ownerNameInput").value = ownerName;
+      document.getElementById("shopNameInput").value = businessName;
       document.getElementById("ownerPhoneInput").value = ownerPhone;
+      checkOnboardingStatus();
+      markDataChanged();
       updateSalesScreen();
       updateStockScreen();
       updateBatchScreen();
@@ -974,17 +1228,12 @@ function restoreBackup(event) {
   }
 }
 
-if (!localStorage.getItem("shopBusinessName")) {
-  let firstTimeName = prompt("Welcome to DukaBook! Enter your Shop or Business Name:");
-  if (firstTimeName !== null && firstTimeName.trim() !== "") {
-    businessName = firstTimeName.trim();
-    localStorage.setItem("shopBusinessName", businessName);
-    registerShopUser();
-  }
-}
-
-applyBusinessBranding();
+document.getElementById("ownerNameInput").value = ownerName;
+document.getElementById("shopNameInput").value = businessName;
 document.getElementById("ownerPhoneInput").value = ownerPhone;
+
+applyLanguage();
+checkOnboardingStatus();
 updateClock();
 setInterval(updateClock, 30000);
 updateStockScreen();
@@ -992,4 +1241,7 @@ updateSalesScreen();
 updateBatchScreen();
 updateDebtScreen();
 updateExpenseScreen();
-pullFromMySQL();
+updateSyncBadge(!hasPendingSync && navigator.onLine);
+if (navigator.onLine) {
+  triggerCloudBackup(false);
+}

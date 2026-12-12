@@ -190,3 +190,43 @@ td { padding: 8px 4px; border-bottom: 1px solid #cbd5e1; }
   .notebook { border: none; box-shadow: none; max-width: 100%; }
   .nav-tabs, .form-section, .btn, .mini-btn, #stockAlertBox { display: none !important; }
 }
+.top-controls {
+  margin-top: 6px;
+}
+.sync-pill {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: bold;
+  padding: 3px 9px;
+  border-radius: 12px;
+  background: #fef3c7;
+  color: #92400e;
+  margin-right: 4px;
+}
+.sync-online {
+  background: #dcfce7;
+  color: #166534;
+}
+.lang-btn {
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: bold;
+  border: 1px solid #1e3a8a;
+  background: #ffffff;
+  color: #1e3a8a;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.welcome-gate {
+  background: #f8fafc;
+  border: 2px solid #1e3a8a;
+  border-radius: 10px;
+  padding: 16px;
+  margin-top: 10px;
+}
+.welcome-gate h2 {
+  margin: 0 0 6px 0;
+  font-size: 18px;
+  color: #1e3a8a;
+  text-align: center;
+}

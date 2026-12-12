@@ -52,14 +52,18 @@ public class DukaBookController {
         return batchRepo.save(b);
     }
 
-    @PostMapping("/register-shop")
+        @PostMapping("/register-shop")
     public RegisteredShop registerShop(@RequestBody RegisteredShop incoming) {
         List<RegisteredShop> existing = shopRepo.findAll();
         for (RegisteredShop s : existing) {
-            if (s.businessName != null && s.businessName.equalsIgnoreCase(incoming.businessName)) {
-                s.ownerPhone = incoming.ownerPhone;
+            if (s.ownerPhone != null && s.ownerPhone.equals(incoming.ownerPhone)) {
+                s.ownerName = incoming.ownerName;
+                s.businessName = incoming.businessName;
                 s.appVersion = incoming.appVersion;
                 s.lastActive = incoming.lastActive;
+                if (incoming.fullBackupJson != null && !incoming.fullBackupJson.isEmpty()) {
+                    s.fullBackupJson = incoming.fullBackupJson;
+                }
                 return shopRepo.save(s);
             }
         }
@@ -70,4 +74,3 @@ public class DukaBookController {
     public List<RegisteredShop> getAllRegisteredShops() {
         return shopRepo.findAll();
     }
-}
