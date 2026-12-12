@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1e3a8a">
+  <title>DukaBook — Business Co-Manager</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="notebook">
+  <div class="header-bar">
+    <h1>DukaBook Co-Manager</h1>
+    <div id="liveDateTime" class="live-clock">Loading date & time...</div>
+  </div>
+
+  <div id="stockAlertBox" class="alert-ok">
+    Checking stock levels...
+  </div>
+
+  <div class="nav-tabs">
+    <button id="tabSales" class="nav-btn nav-active" onclick="openPage('SALES')">1. Sales</button>
+    <button id="tabStock" class="nav-btn" onclick="openPage('STOCK')">2. Stock</button>
+    <button id="tabBatch" class="nav-btn" onclick="openPage('BATCH')">3. Batch</button>
+    <button id="tabDebt" class="nav-btn" onclick="openPage('DEBTS')">4. Mabanja</button>
+    <button id="tabExpenses" class="nav-btn" onclick="openPage('EXPENSES')">5. Expenses</button>
+  </div>
+
+  <!-- PAGE 1: DAILY SALES LEDGER -->
+  <div id="pageSales">
+    <div class="page-title">Page 1: Daily Sales & Cash Drawer</div>
+
+    <div class="stat-card">
+      <p><strong>Expected Cash in Drawer:</strong> <span id="cashTotal">0</span> UGX</p>
+      <p><strong>MoMo / Airtel Received:</strong> <span id="momoTotal">0</span> UGX</p>
+      <p><strong>Total Day Sales:</strong> <span id="grandTotal">0</span> UGX</p>
+      <p><strong>Expected Sales on Shelf:</strong> <span id="expectedShelfSales">0</span> UGX</p>
+      <p><strong>Owner Net Profit:</strong> <span id="netProfitDisplay">*** Locked (PIN) ***</span></p>
+    </div>
+
+    <div class="form-section">
+      <label>Pick Item from Stock (Auto-Deducts Quantity)</label>
+      <select id="saleStockSelect" onchange="autoFillSaleItem()">
+        <option value="CUSTOM">-- Or Type Custom / Quick Item Below --</option>
+      </select>
+
+      <label>Item Name</label>
+      <input type="text" id="itemName" placeholder="e.g. Sugar (kg) or Airtime">
+
+      <label>Quantity Sold (e.g. 1, 2, or 0.5)</label>
+      <input type="number" id="saleQty" value="1" step="0.5" oninput="recalcSalePrice()">
+
+      <label>Total Agreed Selling Price (UGX)</label>
+      <input type="number" id="itemAmount" placeholder="e.g. 5000">
+
+      <label>Total Cost Price (UGX - Optional)</label>
+      <input type="number" id="itemCost" placeholder="e.g. 4200">
+
+      <label>Payment Method</label>
+      <select id="payMethod">
+        <option value="CASH">Physical Cash</option>
+        <option value="MOMO">MTN MoMo / Airtel Money</option>
+      </select>
+
+      <button class="btn btn-green" onclick="recordSale()">Save Sale & Deduct Stock</button>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Item & Time</th>
+          <th>Qty</th>
+          <th>Pay</th>
+          <th>Amount</th>
+          <th>Void</th>
+        </tr>
+      </thead>
+      <tbody id="salesList"></tbody>
+    </table>
+
+    <button class="btn btn-dark" onclick="toggleProfitView()">Show / Hide Owner Net Profit (PIN)</button>
+  </div>
+  <!-- PAGE 2: SHOP STOCK & SHELF LEDGER -->
+  <div id="pageStock" class="hidden">
+    <div class="page-title">Page 2: Shop Stock & Shelf Value</div>
+
+    <div class="stat-card">
+      <p><strong>Total Products Listed:</strong> <span id="stockCount">0</span></p>
+      <p><strong>Total Expected Sales Value:</strong> <span id="stockExpectedValue">0</span> UGX</p>
+    </div>
+
+    <div class="form-section">
+      <label>Shop Class / Category</label>
+      <input type="text" id="bulkClass" list="classSuggestions" placeholder="Pick or type class (e.g. Food, Books)">
+      <datalist id="classSuggestions">
+        <option value="Food & Dry Goods">
+        <option value="Stationery & Books">
+        <option value="Drinks & Dairy">
+        <option value="Soap & Cleaning">
+        <option value="Airtime & General">
+      </datalist>
+
+      <label>Item Name</label>
+      <input type="text" id="bulkName" placeholder="e.g. Sugar (kg) or Counter Book">
+
+      <label>Opening Quantity in Stock</label>
+      <input type="number" id="bulkQty" placeholder="e.g. 50">
+
+      <label>Buying Cost per 1 Unit (UGX)</label>
+      <input type="number" id="bulkCost" placeholder="e.g. 3800">
+
+      <label>Default Selling Price per 1 Unit (UGX)</label>
+      <input type="number" id="bulkPrice" placeholder="e.g. 4500">
+
+      <button class="btn" onclick="addBulkItem()">+ Add Item to Stock</button>
+    </div>
+
+    <div class="form-section">
+      <label style="margin-top:0;">Search or Filter Stock</label>
+      <input type="text" id="searchStockInput" onkeyup="updateStockScreen()" placeholder="Type item name to search...">
+      <select id="filterClass" onchange="updateStockScreen()" style="margin-top:8px;">
+        <option value="ALL">Show All Shop Classes</option>
+      </select>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Item & Left</th>
+          <th>Price</th>
+          <th>Manage</th>
+        </tr>
+      </thead>
+      <tbody id="stockList"></tbody>
+    </table>
+  </div>
+
+  <!-- PAGE 3: STEP-BY-STEP PRODUCTION BATCH -->
+  <div id="pageBatch" class="hidden">
+    <div class="page-title">Page 3: Step-by-Step Production Batch</div>
+
+    <div class="visual-guide">
+      <strong style="color:#5b21b6; display:block; margin-bottom:4px;">How Batch Production Works (Visual Guide)</strong>
+      <span class="step-pill step-done">1. Buy Raw Materials</span> &rarr;
+      <span class="step-pill step-done">2. Process Stages</span> &rarr;
+      <span class="step-pill step-current">3. Add Glue & Wrap</span> &rarr;
+      <span class="step-pill">4. Auto-Move to Stock</span>
+      <p style="margin:6px 0 0 0; color:#475569; font-size:11px;">
+        Every stage cost adds up automatically. When finished, total spend &divide; units made = <strong>Exact Unit Cost</strong> in Stock!
+      </p>
+    </div>
+
+    <div class="form-section">
+      <label style="margin-top:0;">Step A: Save Your Standard Process Steps (One-Time Setup)</label>
+      <input type="text" id="templateName" placeholder="Process Name (e.g. Book Binding)">
+      <input type="text" id="templateSteps" placeholder="Steps separated by commas (e.g. Buy Paper, Ruling, Counting, Sewing, Glue, Wrapping)">
+      <button class="btn btn-dark" onclick="saveProcessTemplate()">Save Process Template</button>
+    </div>
+
+    <div class="form-section">
+      <label style="margin-top:0;">Step B: Start a New Production Batch</label>
+      <select id="batchTemplateSelect" onchange="applyBatchTemplate()">
+        <option value="CUSTOM">-- Pick Saved Process Template (or Custom) --</option>
+      </select>
+
+      <label>Batch Product Name</label>
+      <input type="text" id="batchProductName" placeholder="e.g. 96-Page Counter Books">
+
+      <label>Target Quantity to Produce</label>
+      <input type="number" id="batchTargetQty" placeholder="e.g. 100">
+
+      <button class="btn btn-purple" onclick="startNewBatch()">Start Production Batch</button>
+    </div>
+
+    <div id="batchContainer"></div>
+  </div>
+  <!-- PAGE 4: MABANJA CUSTOMER DEBTS -->
+  <div id="pageDebt" class="hidden">
+    <div class="page-title">Page 4: Mabanja Customer Credit Book</div>
+
+    <div class="stat-card">
+      <p><strong>Total Unpaid Mabanja:</strong> <span id="totalDebt">0</span> UGX</p>
+      <p><strong>Customers Owing:</strong> <span id="debtCount">0</span></p>
+    </div>
+
+    <div class="form-section">
+      <label>Customer Name</label>
+      <input type="text" id="debtorName" placeholder="e.g. Kato Ivan">
+
+      <label>Customer Phone (e.g. 256772123456)</label>
+      <input type="text" id="debtorPhone" placeholder="2567...">
+
+      <label>Items Taken</label>
+      <input type="text" id="debtItem" placeholder="e.g. 2kg Sugar & Bread">
+
+      <label>Total Amount Owed (UGX)</label>
+      <input type="number" id="debtAmount" placeholder="e.g. 14000">
+
+      <button class="btn" onclick="addDebt()">Save to Mabanja Book</button>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Customer & Date</th>
+          <th>Owed</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="debtList"></tbody>
+    </table>
+  </div>
+
+  <!-- PAGE 5: EXPENSES & DAILY CLOSING REPORT -->
+  <div id="pageExpenses" class="hidden">
+    <div class="page-title">Page 5: Expenses & Daily Closing Report</div>
+
+    <div class="stat-card">
+      <p><strong>Today's Cash Expenses:</strong> <span id="expenseTotal">0</span> UGX</p>
+      <p><small>Automatically deducted from Expected Cash in Drawer.</small></p>
+    </div>
+
+    <div class="form-section">
+      <label style="margin-top:0;">Log Daily Cash Expense</label>
+      <input type="text" id="expReason" placeholder="Reason (e.g. Yaka Token, Lunch, Boda)">
+      <input type="number" id="expAmount" placeholder="Cash Spent (UGX)">
+      <button class="btn btn-red" onclick="addExpense()">Save Cash Expense</button>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Expense & Time</th>
+            <th>Amount</th>
+          </tr>
+        </thead>
+        <tbody id="expenseList"></tbody>
+      </table>
+    </div>
+
+    <div class="page-title" style="margin-top:18px;">Daily Closing Report & Printing</div>
+
+    <div class="stat-card" id="printableReportCard">
+      <p><strong>Report Date:</strong> <span id="reportDateLabel">--</span></p>
+      <p><strong>Physical Cash Sales:</strong> <span id="repCashSales">0</span> UGX</p>
+      <p><strong>MoMo / Airtel Sales:</strong> <span id="repMomoSales">0</span> UGX</p>
+      <p><strong>Gross Day Sales:</strong> <span id="repTotalSales">0</span> UGX</p>
+      <p><strong>Cash Expenses Deducted:</strong> - <span id="repExpenses">0</span> UGX</p>
+      <p><strong>Expected Cash in Drawer:</strong> <span id="repDrawerCash">0</span> UGX</p>
+      <p><strong>Expected Sales on Shelf:</strong> <span id="repShelfSales">0</span> UGX</p>
+      <p><strong>Total Unpaid Mabanja:</strong> <span id="repMabanja">0</span> UGX</p>
+      <p><strong>True Net Profit (Owner PIN):</strong> <span id="repNetProfit">*** Locked ***</span></p>
+    </div>
+
+    <button class="btn" onclick="printClosingReport()">Print Report / Save as PDF</button>
+    <button class="btn btn-dark" onclick="downloadReportDocument()">Save Closing Report Document (.txt)</button>
+    <button class="btn btn-green" onclick="sendWhatsAppReport()">Send Closing Report to Owner WhatsApp</button>
+    <button class="btn btn-red" onclick="closeDay()">Close & Reset Day (Owner PIN)</button>
+
+    <div class="form-section" style="margin-top:16px;">
+      <label style="margin-top:0;">Owner Security & WhatsApp Setup</label>
+      <input type="text" id="ownerPhoneInput" placeholder="Owner WhatsApp (e.g. 256772123456)">
+      <input type="password" id="newPinInput" maxlength="4" placeholder="New 4-Digit Owner PIN (Default: 1234)">
+      <button class="btn btn-dark" onclick="saveOwnerSettings()">Save Owner Settings</button>
+    </div>
+
+    <div class="form-section">
+      <label style="margin-top:0;">Full Shop Data Backup & Restore</label>
+      <button class="btn btn-green" onclick="downloadBackup()">Download Backup File (.json)</button>
+      <label style="font-weight:normal; font-size:12px; margin-top:8px;">Restore from saved backup file:</label>
+      <input type="file" id="restoreFileInput" accept=".json" onchange="restoreBackup(event)">
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
