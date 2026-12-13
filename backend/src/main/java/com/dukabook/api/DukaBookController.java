@@ -71,9 +71,8 @@ public class DukaBookController {
     }
 
 
-        @GetMapping("/shop/{phone}")
+           @GetMapping("/shop/{phone}")
     public RegisteredShop getShopByPhone(@PathVariable("phone") String phone) {
- {
         String cleanInput = phone.replaceAll("[^0-9]", "");
         if (cleanInput.length() > 9) {
             cleanInput = cleanInput.substring(cleanInput.length() - 9);
