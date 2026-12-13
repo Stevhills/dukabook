@@ -1226,3 +1226,12 @@ function restoreFromCloud() {
       alert("Could not reach the cloud server. Check your internet and try again.");
     });
 }
+
+applyLanguage();
+applyBusinessBranding();
+checkOnboardingStatus();
+updateClock();
+setInterval(updateClock, 1000);
+updateSalesScreen();
+updateStockScreen();
+updateSyncBadge(!hasPendingSync);
