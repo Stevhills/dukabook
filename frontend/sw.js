@@ -1,4 +1,4 @@
-const CACHE_NAME = "dukabook-v3";
+const CACHE_NAME = "dukabook-v4";
 const ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./manifest.json"];
 
 self.addEventListener("install", function(event) {
@@ -27,6 +27,9 @@ self.addEventListener("activate", function(event) {
 });
 
 self.addEventListener("fetch", function(event) {
+  if (event.request.url.includes("/api/")) {
+    return;
+  }
   event.respondWith(
     caches.match(event.request).then(function(cachedResponse) {
       return cachedResponse || fetch(event.request);
