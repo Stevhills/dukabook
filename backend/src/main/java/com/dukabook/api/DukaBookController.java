@@ -52,7 +52,7 @@ public class DukaBookController {
         return batchRepo.save(b);
     }
 
-        @PostMapping("/register-shop")
+    @PostMapping("/register-shop")
     public RegisteredShop registerShop(@RequestBody RegisteredShop incoming) {
         List<RegisteredShop> existing = shopRepo.findAll();
         for (RegisteredShop s : existing) {
@@ -74,3 +74,4 @@ public class DukaBookController {
     public List<RegisteredShop> getAllRegisteredShops() {
         return shopRepo.findAll();
     }
+}
