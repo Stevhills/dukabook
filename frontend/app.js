@@ -1,5 +1,5 @@
-const API_BASE = "https://onrender.com";
-const APP_VERSION = "8.3";
+const API_BASE = "https://dukabook.onrender.com/api";
+const APP_VERSION = "8.4";
 
 let sales = JSON.parse(localStorage.getItem("shopSales")) || [];
 let debts = JSON.parse(localStorage.getItem("shopDebts")) || [];
