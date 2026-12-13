@@ -1,5 +1,5 @@
 const API_BASE = "https://dukabook.onrender.com/api";
-const APP_VERSION = "8.1";
+const APP_VERSION = "8.2";
 
 let sales = JSON.parse(localStorage.getItem("shopSales")) || [];
 let debts = JSON.parse(localStorage.getItem("shopDebts")) || [];
@@ -1251,9 +1251,29 @@ function openAdminView() {
               let oName = item.ownerName || "Unknown Owner";
               let oPhone = item.ownerPhone || "No Phone";
               let activeTime = item.lastActive || "N/A";
+              let stockCount = 0;
+              let salesSum = 0;
+
+              if (item.fullBackupJson) {
+                try {
+                  let backupData = JSON.parse(item.fullBackupJson);
+                  let shopStocks = backupData.stocks || [];
+                  let shopSales = backupData.sales || [];
+                  stockCount = shopStocks.length;
+                  for (let j = 0; j < shopSales.length; j++) {
+                    salesSum = salesSum + (shopSales[j].amount || 0);
+                  }
+                } catch (err) {
+                  stockCount = 0;
+                  salesSum = 0;
+                }
+              }
+
               rowsHtml += "<tr>";
               rowsHtml += "<td><strong>" + sName + "</strong><br><small>" + oName + "</small></td>";
               rowsHtml += "<td>" + oPhone + "</td>";
+              rowsHtml += "<td>" + stockCount + " items</td>";
+              rowsHtml += "<td>" + salesSum.toLocaleString() + "</td>";
               rowsHtml += "<td>" + activeTime + "</td>";
               rowsHtml += "</tr>";
             }
