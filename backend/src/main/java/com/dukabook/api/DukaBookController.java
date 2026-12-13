@@ -70,8 +70,16 @@ public class DukaBookController {
         return shopRepo.save(incoming);
     }
 
-    @GetMapping("/shops")
-    public List<RegisteredShop> getAllRegisteredShops() {
-        return shopRepo.findAll();
+           @GetMapping("/shop/{phone}")
+    public RegisteredShop getShopByPhone(@PathVariable String phone) {
+        List<RegisteredShop> existing = shopRepo.findAll();
+        for (RegisteredShop s : existing) {
+            if (s.ownerPhone != null && s.ownerPhone.equals(phone.trim())) {
+                return s;
+            }
+        }
+        return null;
     }
+
+
 }

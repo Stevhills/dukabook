@@ -1,5 +1,5 @@
 const API_BASE = "https://dukabook.onrender.com/api";
-const APP_VERSION = "4.0";
+const APP_VERSION = "6.0";
 
 let sales = JSON.parse(localStorage.getItem("shopSales")) || [];
 let debts = JSON.parse(localStorage.getItem("shopDebts")) || [];
@@ -1184,64 +1184,45 @@ function downloadBackup() {
   shareOrDownloadFile("dukabook_backup.json", jsonText, "application/json");
 }
 
-function restoreBackup(event) {
-  let file = event.target.files[0];
-  if (file) {
-    let reader = new FileReader();
-    reader.onload = function(e) {
-      let loaded = JSON.parse(e.target.result);
-      ownerName = loaded.ownerName || ownerName;
-      businessName = loaded.businessName || businessName;
-      ownerPhone = loaded.ownerPhone || ownerPhone;
-      sales = loaded.sales || [];
-      debts = loaded.debts || [];
-      stocks = loaded.stocks || [];
-      expenses = loaded.expenses || [];
-      batches = loaded.batches || [];
-      templates = loaded.templates || templates;
-      ownerPin = loaded.ownerPin || "1234";
+function restoreFromCloud() {
+  let phoneToFind = prompt("Enter your registered Shop Phone Number to restore your backup:");
+  if (!phoneToFind || phoneToFind.trim() === "") return;
 
-      localStorage.setItem("shopOwnerName", ownerName);
-      localStorage.setItem("shopBusinessName", businessName);
-      localStorage.setItem("shopOwnerPhone", ownerPhone);
-      localStorage.setItem("shopSales", JSON.stringify(sales));
-      localStorage.setItem("shopDebts", JSON.stringify(debts));
-      localStorage.setItem("shopStocks", JSON.stringify(stocks));
-      localStorage.setItem("shopExpenses", JSON.stringify(expenses));
-      localStorage.setItem("shopBatches", JSON.stringify(batches));
-      localStorage.setItem("shopBatchTemplates", JSON.stringify(templates));
-      localStorage.setItem("shopOwnerPin", ownerPin);
+  fetch(API_BASE + "/shop/" + encodeURIComponent(phoneToFind.trim()))
+    .then(function(res) {
+      return res.json();
+    })
+    .then(function(shopData) {
+      if (shopData && shopData.fullBackupJson) {
+        let parsed = JSON.parse(shopData.fullBackupJson);
 
-      document.getElementById("ownerNameInput").value = ownerName;
-      document.getElementById("shopNameInput").value = businessName;
-      document.getElementById("ownerPhoneInput").value = ownerPhone;
-      checkOnboardingStatus();
-      markDataChanged();
-      updateSalesScreen();
-      updateStockScreen();
-      updateBatchScreen();
-      updateDebtScreen();
-      updateExpenseScreen();
-      alert("DukaBook data restored successfully!");
-    };
-    reader.readAsText(file);
-  }
-}
+        ownerName = parsed.ownerName || shopData.ownerName || "";
+        businessName = parsed.businessName || shopData.businessName || "";
+        ownerPhone = parsed.ownerPhone || shopData.ownerPhone || "";
+        sales = parsed.sales || [];
+        debts = parsed.debts || [];
+        stocks = parsed.stocks || [];
+        expenses = parsed.expenses || [];
+        batches = parsed.batches || [];
+        templates = parsed.templates || templates;
 
-document.getElementById("ownerNameInput").value = ownerName;
-document.getElementById("shopNameInput").value = businessName;
-document.getElementById("ownerPhoneInput").value = ownerPhone;
+        localStorage.setItem("shopOwnerName", ownerName);
+        localStorage.setItem("shopBusinessName", businessName);
+        localStorage.setItem("shopOwnerPhone", ownerPhone);
+        localStorage.setItem("shopSales", JSON.stringify(sales));
+        localStorage.setItem("shopDebts", JSON.stringify(debts));
+        localStorage.setItem("shopStocks", JSON.stringify(stocks));
+        localStorage.setItem("shopExpenses", JSON.stringify(expenses));
+        localStorage.setItem("shopBatches", JSON.stringify(batches));
+        localStorage.setItem("shopBatchTemplates", JSON.stringify(templates));
 
-applyLanguage();
-checkOnboardingStatus();
-updateClock();
-setInterval(updateClock, 30000);
-updateStockScreen();
-updateSalesScreen();
-updateBatchScreen();
-updateDebtScreen();
-updateExpenseScreen();
-updateSyncBadge(!hasPendingSync && navigator.onLine);
-if (navigator.onLine) {
-  triggerCloudBackup(false);
+        alert("Welcome back, " + businessName + "! Your shop records have been restored.");
+        location.reload();
+      } else {
+        alert("No cloud backup found for that phone number.");
+      }
+    })
+    .catch(function() {
+      alert("Could not reach the cloud server. Check your internet and try again.");
+    });
 }
