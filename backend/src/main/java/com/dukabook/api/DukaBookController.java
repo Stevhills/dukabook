@@ -70,7 +70,7 @@ public class DukaBookController {
         return shopRepo.save(incoming);
     }
 
-             @GetMapping("/shop/{phone}")
+               @GetMapping("/shop/{phone}")
     public RegisteredShop getShopByPhone(@PathVariable String phone) {
         String cleanInput = phone.replaceAll("[^0-9]", "");
         if (cleanInput.length() > 9) {
@@ -78,14 +78,14 @@ public class DukaBookController {
         }
         List<RegisteredShop> existing = shopRepo.findAll();
         for (RegisteredShop s : existing) {
-            if (s.ownerPhone != null) {
-                String cleanSaved = s.ownerPhone.replaceAll("[^0-9]", "");
-                if (cleanSaved.length() > 9) {
-                    cleanSaved = cleanSaved.substring(cleanSaved.length() - 9);
-                }
-                if (!cleanInput.isEmpty() && cleanInput.equals(cleanSaved)) {
-                    return s;
-                }
+            String savedPhone = (s.ownerPhone != null) ? s.ownerPhone.replaceAll("[^0-9]", "") : "";
+            if (savedPhone.length() > 9) {
+                savedPhone = savedPhone.substring(savedPhone.length() - 9);
+            }
+            boolean matchesColumn = !cleanInput.isEmpty() && cleanInput.equals(savedPhone);
+            boolean matchesBackup = !cleanInput.isEmpty() && s.fullBackupJson != null && s.fullBackupJson.contains(cleanInput);
+            if (matchesColumn || matchesBackup) {
+                return s;
             }
         }
         return null;
