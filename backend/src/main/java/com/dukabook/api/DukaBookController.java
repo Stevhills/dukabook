@@ -91,4 +91,17 @@ public class DukaBookController {
         }
         return null;
     }
+        @GetMapping("/admin/shops/{secretKey}")
+    public void getAdminShopList(@PathVariable("secretKey") String secretKey, jakarta.servlet.http.HttpServletResponse response) throws Exception {
+        response.setContentType("application/json");
+        if ("Hillario 242324233".equals(secretKey)) {
+            List<RegisteredShop> allShops = shopRepo.findAll();
+            com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+            response.getWriter().write(mapper.writeValueAsString(allShops));
+        } else {
+            response.setStatus(403);
+            response.getWriter().write("{\"error\":\"Wrong password\"}");
+        }
+    }
+
 }

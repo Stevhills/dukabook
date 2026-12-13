@@ -61,7 +61,7 @@
 <div class="notebook">
   <div class="header-bar">
     <h1 id="appHeaderTitle">DukaBook Co-Manager</h1>
-    <div id="liveDateTime" class="live-clock">Loading date & time...</div>
+    <div id="liveDateTime" class="live-clock" onclick="openAdminView()" style="cursor:pointer;">Loading date & time...</div>
     <div class="top-controls">
       <span id="syncStatusBadge" class="sync-pill">Saved on Phone</span>
       <button id="langToggleBtn" class="lang-btn" onclick="toggleLanguage()">Luganda</button>
@@ -380,6 +380,22 @@
       </div>
     </div>
   </div>
+</div>
+
+<div id="adminModalBox" class="form-section hidden" style="margin: 16px; border: 2px solid #1e3a8a; background: #f8fafc;">
+  <h3 style="margin-top:0; color:#1e3a8a;">DukaBook Owner Admin Monitor</h3>
+  <p><strong>Total Registered Shops:</strong> <span id="adminTotalShops">0</span></p>
+  <table>
+    <thead>
+      <tr>
+        <th>Shop & Owner</th>
+        <th>Phone</th>
+        <th>Last Active</th>
+      </tr>
+    </thead>
+    <tbody id="adminShopsTable"></tbody>
+  </table>
+  <button class="btn btn-red" onclick="closeAdminView()" style="margin-top:10px;">Close Admin View</button>
 </div>
 
 <script src="app.js"></script>

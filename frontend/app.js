@@ -1,5 +1,5 @@
 const API_BASE = "https://dukabook.onrender.com/api";
-const APP_VERSION = "8.0";
+const APP_VERSION = "8.1";
 
 let sales = JSON.parse(localStorage.getItem("shopSales")) || [];
 let debts = JSON.parse(localStorage.getItem("shopDebts")) || [];
@@ -1235,3 +1235,41 @@ setInterval(updateClock, 1000);
 updateSalesScreen();
 updateStockScreen();
 updateSyncBadge(!hasPendingSync);
+
+function openAdminView() {
+  let secretPass = prompt("Enter DukaBook Admin Secret Password:");
+  if (secretPass && secretPass.trim() !== "") {
+    fetch(API_BASE + "/admin/shops/" + encodeURIComponent(secretPass.trim()))
+      .then(function(res) {
+        if (res.ok) {
+          res.json().then(function(shopsList) {
+            document.getElementById("adminTotalShops").innerText = shopsList.length;
+            let rowsHtml = "";
+            for (let i = 0; i < shopsList.length; i++) {
+              let item = shopsList[i];
+              let sName = item.businessName || "Unnamed Shop";
+              let oName = item.ownerName || "Unknown Owner";
+              let oPhone = item.ownerPhone || "No Phone";
+              let activeTime = item.lastActive || "N/A";
+              rowsHtml += "<tr>";
+              rowsHtml += "<td><strong>" + sName + "</strong><br><small>" + oName + "</small></td>";
+              rowsHtml += "<td>" + oPhone + "</td>";
+              rowsHtml += "<td>" + activeTime + "</td>";
+              rowsHtml += "</tr>";
+            }
+            document.getElementById("adminShopsTable").innerHTML = rowsHtml;
+            document.getElementById("adminModalBox").classList.remove("hidden");
+          });
+        } else {
+          alert("Access Denied: Wrong Admin Password.");
+        }
+      })
+      .catch(function() {
+        alert("Could not connect to server. Try again in a moment.");
+      });
+  }
+}
+
+function closeAdminView() {
+  document.getElementById("adminModalBox").classList.add("hidden");
+}
