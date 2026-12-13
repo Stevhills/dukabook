@@ -11,24 +11,20 @@
   <link rel="stylesheet" href="style.css">
   <style>
     .nav-tabs {
-      display: flex;
-      justify-content: space-between;
-      gap: 4px;
+      display: table;
+      width: 100%;
+      table-layout: fixed;
       margin-bottom: 14px;
     }
     .nav-btn {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
+      display: table-cell;
+      text-align: center;
+      vertical-align: middle;
       padding: 8px 2px;
       font-size: 11px;
       font-weight: 700;
       letter-spacing: 0.2px;
       border-radius: 10px 10px 0 0;
-      transition: all 0.2s ease;
     }
     .nav-icon {
       width: 18px;
@@ -38,11 +34,8 @@
       stroke-width: 2.1;
       stroke-linecap: round;
       stroke-linejoin: round;
-    }
-    .title-flex {
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      display: block;
+      margin: 0 auto 3px auto;
     }
     .title-icon {
       width: 20px;
@@ -52,7 +45,32 @@
       stroke-width: 2.2;
       stroke-linecap: round;
       stroke-linejoin: round;
-      flex-shrink: 0;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    .portion-row {
+      margin: 6px 0 10px 0;
+    }
+    .portion-btn {
+      display: inline-block;
+      padding: 6px 10px;
+      margin: 2px 4px 2px 0;
+      font-size: 12px;
+      font-weight: 700;
+      background: #e0e7ff;
+      color: #1e3a8a;
+      border: 1px solid #93c5fd;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .item-thumb {
+      width: 46px;
+      height: 46px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      vertical-align: middle;
+      margin-right: 8px;
     }
   </style>
 </head>
@@ -120,7 +138,7 @@
     </div>
     <!-- PAGE 1: DAILY SALES LEDGER -->
     <div id="pageSales">
-      <div class="page-title title-flex">
+      <div class="page-title">
         <svg class="title-icon" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
         <span id="titlePageSales">Daily Sales & Cash Drawer</span>
       </div>
@@ -139,11 +157,22 @@
           <option value="CUSTOM">-- Or Type Custom / Quick Item Below --</option>
         </select>
 
-        <label id="lblItemName">Item Name</label>
-        <input type="text" id="itemName" placeholder="e.g. Sugar (kg) or Airtime">
+        <div id="saleItemPreviewBox" class="hidden" style="margin:8px 0; padding:8px; background:#eff6ff; border-radius:8px; border:1px solid #bfdbfe;">
+          <img id="saleItemPreviewImg" class="item-thumb" src="" alt="Item Photo">
+          <strong id="saleItemPreviewText" style="color:#1e3a8a; font-size:13px;"></strong>
+        </div>
 
-        <label id="lblQtySold">Quantity Sold (e.g. 1, 2, or 0.5)</label>
-        <input type="number" id="saleQty" value="1" step="0.5" oninput="recalcSalePrice()">
+        <label id="lblItemName">Item Name</label>
+        <input type="text" id="itemName" placeholder="e.g. Sugar (kg) or Soap Bar">
+
+        <label id="lblQtySold">Quantity or Portion Sold (e.g. 1, 0.5 Half, 0.25 Quarter)</label>
+        <div class="portion-row">
+          <button type="button" class="portion-btn" onclick="setQuickPortion(1)">1 Full</button>
+          <button type="button" class="portion-btn" onclick="setQuickPortion(0.5)">1/2 Half (0.5)</button>
+          <button type="button" class="portion-btn" onclick="setQuickPortion(0.25)">1/4 Quarter (0.25)</button>
+          <button type="button" class="portion-btn" onclick="setQuickPortion(2)">2 Units</button>
+        </div>
+        <input type="number" id="saleQty" value="1" step="0.05" oninput="recalcSalePrice()">
 
         <label id="lblSellPrice">Total Agreed Selling Price (UGX)</label>
         <input type="number" id="itemAmount" placeholder="e.g. 5000">
@@ -177,7 +206,7 @@
 
     <!-- PAGE 2: SHOP STOCK & SHELF LEDGER -->
     <div id="pageStock" class="hidden">
-      <div class="page-title title-flex">
+      <div class="page-title">
         <svg class="title-icon" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
         <span id="titlePageStock">Shop Stock & Shelf Value</span>
       </div>
@@ -186,6 +215,8 @@
         <p><strong id="lblStockCount">Total Products Listed:</strong> <span id="stockCount">0</span></p>
         <p><strong id="lblStockVal">Total Expected Sales Value:</strong> <span id="stockExpectedValue">0</span> UGX</p>
       </div>
+
+      <div id="stockAddedConfirm" class="alert-ok hidden" style="background:#dcfce7; color:#166534; border:1px solid #86efac; font-weight:bold;"></div>
       <div class="form-section">
         <label id="lblBulkClass">Shop Class / Category</label>
         <input type="text" id="bulkClass" list="classSuggestions" placeholder="Pick or type class (e.g. Food, Books)">
@@ -198,16 +229,27 @@
         </datalist>
 
         <label id="lblBulkName">Item Name</label>
-        <input type="text" id="bulkName" placeholder="e.g. Sugar (kg) or Counter Book">
+        <input type="text" id="bulkName" placeholder="e.g. Sugar or Washing Soap">
 
-        <label id="lblBulkQty">Opening Quantity in Stock</label>
-        <input type="number" id="bulkQty" placeholder="e.g. 50">
+        <label>Measurement Unit (for Bulk / Portions)</label>
+        <select id="bulkUnit">
+          <option value="kg">Kilograms (kg) - e.g. Sack of Sugar/Posho</option>
+          <option value="Bar">Bars - e.g. Long Soap Bar cut into pieces</option>
+          <option value="Litre">Litres - e.g. Cooking Oil / Milk</option>
+          <option value="Piece">Pieces / Packets</option>
+        </select>
 
-        <label id="lblBulkCost">Buying Cost per 1 Unit (UGX)</label>
+        <label id="lblBulkQty">Opening Quantity in Stock (e.g. 50 kg or 25 Bars)</label>
+        <input type="number" id="bulkQty" step="0.5" placeholder="e.g. 50">
+
+        <label id="lblBulkCost">Buying Cost per 1 Full Unit (UGX)</label>
         <input type="number" id="bulkCost" placeholder="e.g. 3800">
 
-        <label id="lblBulkPrice">Default Selling Price per 1 Unit (UGX)</label>
+        <label id="lblBulkPrice">Selling Price per 1 Full Unit (UGX)</label>
         <input type="number" id="bulkPrice" placeholder="e.g. 4500">
+
+        <label>Take / Pick Item Photo (Optional - Helps Identify When Selling)</label>
+        <input type="file" id="bulkPhotoInput" accept="image/*" capture="environment">
 
         <button id="btnAddStock" class="btn" onclick="addBulkItem()">+ Add Item to Stock</button>
       </div>
@@ -233,7 +275,7 @@
     </div>
     <!-- PAGE 3: STEP-BY-STEP PRODUCTION BATCH -->
     <div id="pageBatch" class="hidden">
-      <div class="page-title title-flex">
+      <div class="page-title">
         <svg class="title-icon" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
         <span id="titlePageBatch">Step-by-Step Production Batch</span>
       </div>
@@ -245,7 +287,7 @@
         <span class="step-pill step-current">3. Add Glue & Wrap</span> &rarr;
         <span class="step-pill">4. Auto-Move to Stock</span>
         <p style="margin:6px 0 0 0; color:#475569; font-size:11px;">
-          Every stage cost adds up automatically. When finished, total spend &divide; units made = <strong>Exact Unit Cost</strong> in Stock!
+          Every stage cost adds up automatically (with optional stage photos). When finished, total spend &divide; units made = <strong>Exact Unit Cost</strong> in Stock!
         </p>
       </div>
 
@@ -275,7 +317,7 @@
     </div>
     <!-- PAGE 4: MABANJA CUSTOMER DEBTS -->
     <div id="pageDebt" class="hidden">
-      <div class="page-title title-flex">
+      <div class="page-title">
         <svg class="title-icon" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
         <span id="titlePageDebt">Mabanja Customer Credit Book</span>
       </div>
@@ -314,7 +356,7 @@
     </div>
     <!-- PAGE 5: EXPENSES & DAILY CLOSING REPORT -->
     <div id="pageExpenses" class="hidden">
-      <div class="page-title title-flex">
+      <div class="page-title">
         <svg class="title-icon" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
         <span id="titlePageExp">Expenses & Daily Closing Report</span>
       </div>
@@ -340,27 +382,43 @@
           <tbody id="expenseList"></tbody>
         </table>
       </div>
-      <div class="page-title title-flex" style="margin-top:18px;">
+      <div class="page-title" style="margin-top:18px;">
         <svg class="title-icon" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
         <span>Daily Closing Report & Printing</span>
       </div>
 
       <div class="stat-card" id="printableReportCard">
-        <p><strong>Report Date:</strong> <span id="reportDateLabel">--</span></p>
+        <p><strong>Opening Date & Time:</strong> <span id="repOpeningTime">--</span></p>
+        <p><strong>Closing Date & Time:</strong> <span id="reportDateLabel">--</span></p>
+        <hr style="border:0; border-top:1px solid #cbd5e1; margin:8px 0;">
+        <p><strong>Net Sales (After Expenses):</strong> <span id="repNetSalesFirst">0</span> UGX</p>
+        <p><strong>Total Revenue (Gross Day Sales):</strong> <span id="repTotalSales">0</span> UGX</p>
         <p><strong>Physical Cash Sales:</strong> <span id="repCashSales">0</span> UGX</p>
         <p><strong>MoMo / Airtel Sales:</strong> <span id="repMomoSales">0</span> UGX</p>
-        <p><strong>Gross Day Sales:</strong> <span id="repTotalSales">0</span> UGX</p>
         <p><strong>Cash Expenses Deducted:</strong> - <span id="repExpenses">0</span> UGX</p>
         <p><strong>Expected Cash in Drawer:</strong> <span id="repDrawerCash">0</span> UGX</p>
         <p><strong>Expected Sales on Shelf:</strong> <span id="repShelfSales">0</span> UGX</p>
         <p><strong>Total Unpaid Mabanja:</strong> <span id="repMabanja">0</span> UGX</p>
         <p><strong>True Net Profit (Owner PIN):</strong> <span id="repNetProfit">*** Locked ***</span></p>
+        <hr style="border:0; border-top:1px solid #cbd5e1; margin:8px 0;">
+        <p style="margin-bottom:4px;"><strong>Items Sold by Category:</strong></p>
+        <div id="repCategoryBreakdown" style="font-size:12px; color:#334155; margin-bottom:8px;">No sales recorded yet.</div>
+        <p style="margin-bottom:4px;"><strong>Best-Selling Items of the Day:</strong></p>
+        <div id="repBestSellers" style="font-size:12px; color:#1e3a8a; font-weight:bold;">No sales recorded yet.</div>
       </div>
 
-      <button class="btn" onclick="printClosingReport()">Print Report / Save as PDF</button>
+      <button class="btn" onclick="printClosingReport()">Print Daily Report / Save as PDF</button>
+      <button class="btn btn-purple" onclick="openMonthlyReport()">View / Print Full Month Report</button>
       <button class="btn btn-dark" onclick="downloadReportDocument()">Save Closing Report Document (.txt)</button>
       <button class="btn btn-green" onclick="sendWhatsAppReport()">Send Closing Report to Owner WhatsApp</button>
-      <button class="btn btn-red" onclick="closeDay()">Close & Reset Day (Owner PIN)</button>
+      <button class="btn btn-red" onclick="closeDay()">Archive & Start New Day (Owner PIN)</button>
+
+      <div id="monthlyReportCard" class="stat-card hidden" style="margin-top:14px; border:2px solid #5b21b6; background:#faf5ff;">
+        <h3 style="margin-top:0; color:#5b21b6;" id="monthlyReportTitle">Monthly Summary Report</h3>
+        <div id="monthlyReportBody" style="font-size:13px;"></div>
+        <button class="btn" onclick="printMonthlyReport()" style="margin-top:8px;">Print Monthly Report</button>
+        <button class="btn btn-red" onclick="closeMonthlyReport()" style="margin-top:6px;">Hide Monthly Report</button>
+      </div>
       <div class="form-section" style="margin-top:16px;">
         <label style="margin-top:0;">Owner Profile, Security & WhatsApp Setup</label>
         <input type="text" id="ownerNameInput" placeholder="Owner Full Name">
@@ -399,7 +457,6 @@
   </table>
   <button class="btn btn-red" onclick="closeAdminView()" style="margin-top:10px;">Close Admin View</button>
 </div>
-
 
 <script src="app.js"></script>
 </body>
