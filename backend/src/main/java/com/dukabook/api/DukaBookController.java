@@ -70,8 +70,10 @@ public class DukaBookController {
         return shopRepo.save(incoming);
     }
 
-               @GetMapping("/shop/{phone}")
-    public RegisteredShop getShopByPhone(@PathVariable String phone) {
+
+        @GetMapping("/shop/{phone}")
+    public RegisteredShop getShopByPhone(@PathVariable("phone") String phone) {
+ {
         String cleanInput = phone.replaceAll("[^0-9]", "");
         if (cleanInput.length() > 9) {
             cleanInput = cleanInput.substring(cleanInput.length() - 9);
