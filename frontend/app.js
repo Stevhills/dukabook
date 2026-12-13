@@ -1,4 +1,4 @@
-const API_BASE = "http://localhost:8080/api";
+const API_BASE = "https://dukabook.onrender.com/api";
 const APP_VERSION = "3.0";
 
 let sales = JSON.parse(localStorage.getItem("shopSales")) || [];
