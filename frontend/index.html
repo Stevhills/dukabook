@@ -169,7 +169,7 @@
       Register your business once to unlock your tailored offline & cloud notebook.
     </p>
 
-    <label id="lblRegType">Select Your Business Type (Tailors Your App UI)</label>
+    <label id="lblRegType">Select Your Business Type (Tailors Your Screen & Reports)</label>
     <select id="regBusinessType">
       <option value="RETAIL">Retail Shop / Duka / Mini-Supermarket</option>
       <option value="HARDWARE">Hardware Store & Agro-Input Shop</option>
@@ -193,7 +193,7 @@
   <!-- MAIN APPLICATION CONTAINER -->
   <div id="mainAppContainer" class="hidden">
     <div id="stockAlertBox" class="alert-ok">
-      Checking stock levels...
+      Checking business status...
     </div>
 
     <div class="nav-tabs">
@@ -222,52 +222,119 @@
         <span id="navTxtExpenses">Expenses</span>
       </button>
     </div>
-    <!-- PAGE 1: DAILY SALES LEDGER -->
+    <!-- PAGE 1: DAILY LEDGER (ADAPTS TO BUSINESS TYPE) -->
     <div id="pageSales">
       <div class="page-title">
         <svg class="title-icon" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
         <span id="titlePageSales">Daily Sales & Cash Drawer</span>
       </div>
 
-      <div class="stat-card">
+      <!-- STANDARD RETAIL / HARDWARE / SERVICE STATS -->
+      <div id="standardSalesStats" class="stat-card">
         <p><strong id="lblCashDrawer">Expected Cash in Drawer:</strong> <span id="cashTotal">0</span> UGX</p>
         <p><strong>MTN MoMo Received:</strong> <span id="mtnTotal">0</span> UGX</p>
         <p><strong>Airtel Money Received:</strong> <span id="airtelTotal">0</span> UGX</p>
         <p><strong>Bank / Card Received:</strong> <span id="cardTotal">0</span> UGX</p>
         <p><strong id="lblTotalSales">Total Day Sales:</strong> <span id="grandTotal">0</span> UGX</p>
-        <p><strong id="lblShelfSales">Expected Sales on Shelf:</strong> <span id="expectedShelfSales">0</span> UGX</p>
+        <p id="shelfValStatRow"><strong id="lblShelfSales">Expected Sales on Shelf:</strong> <span id="expectedShelfSales">0</span> UGX</p>
         <p><strong id="lblNetProfit">Owner Net Profit:</strong> <span id="netProfitDisplay">*** Locked (PIN) ***</span></p>
       </div>
 
-      <div class="form-section">
-        <label id="lblPickStock">Pick Item from Stock (Auto-Deducts Quantity)</label>
-        <select id="saleStockSelect" onchange="autoFillSaleItem()">
-          <option value="CUSTOM">-- Or Type Item Name Below (Auto-Matches Stock) --</option>
-        </select>
+      <!-- MOBILE MONEY & AGENT BANKING STATS -->
+      <div id="momoAgentStats" class="stat-card hidden" style="border-left:4px solid #eab308;">
+        <p><strong>Physical Cash in Hand:</strong> <span id="agentCashHand">0</span> UGX</p>
+        <p><strong>MTN MoMo E-Float Left:</strong> <span id="agentMtnFloat">0</span> UGX</p>
+        <p><strong>Airtel Money E-Float Left:</strong> <span id="agentAirtelFloat">0</span> UGX</p>
+        <p><strong>Bank / Other Float Left:</strong> <span id="agentBankFloat">0</span> UGX</p>
+        <p><strong>Total Deposits (Cash In):</strong> <span id="agentDepositsTotal">0</span> UGX</p>
+        <p><strong>Total Withdrawals (Cash Out):</strong> <span id="agentWithdrawsTotal">0</span> UGX</p>
+        <p><strong>Net Commission Profit (PIN):</strong> <span id="agentNetCommission">*** Locked (PIN) ***</span></p>
+      </div>
 
-        <div id="saleItemPreviewBox" class="hidden" style="margin:8px 0; padding:8px; background:#eff6ff; border-radius:8px; border:1px solid #bfdbfe;">
-          <img id="saleItemPreviewImg" class="item-thumb" src="" alt="Item Photo">
-          <strong id="saleItemPreviewText" style="color:#1e3a8a; font-size:13px;"></strong>
+      <!-- MOBILE MONEY & AGENT BANKING TRANSACTION FORM -->
+      <div id="momoAgentForm" class="form-section hidden">
+        <label style="margin-top:0;">1. Select Transaction Type</label>
+        <input type="hidden" id="agentTxType" value="DEPOSIT">
+        <div class="pay-grid">
+          <div id="txOptDEPOSIT" class="pay-choice pay-selected" onclick="selectAgentTxType('DEPOSIT')">
+            <span class="pay-badge-cash">DEPOSIT</span><br>+Cash / -Float
+          </div>
+          <div id="txOptWITHDRAW" class="pay-choice" onclick="selectAgentTxType('WITHDRAW')">
+            <span class="pay-badge-airtel">WITHDRAW</span><br>-Cash / +Float
+          </div>
+          <div id="txOptAIRTIME" class="pay-choice" onclick="selectAgentTxType('AIRTIME')">
+            <span class="pay-badge-mtn">AIRTIME/DATA</span><br>+Cash / -Float
+          </div>
+          <div id="txOptUTILITY" class="pay-choice" onclick="selectAgentTxType('UTILITY')">
+            <span class="pay-badge-card">YAKA / NWSC</span><br>+Cash / -Float
+          </div>
         </div>
 
-        <label id="lblItemName">Item Name (Typing auto-shows saved photo & price)</label>
+        <label>2. Select Network / Bank</label>
+        <select id="agentNetwork">
+          <option value="MTN">MTN MoMo</option>
+          <option value="AIRTEL">Airtel Money</option>
+          <option value="BANK">Agent Banking / PayWay</option>
+        </select>
+
+        <label>3. Customer Phone or Name (Optional)</label>
+        <input type="text" id="agentCustomerRef" placeholder="e.g. 0772123456 or Kato">
+
+        <label>4. Transaction Amount (UGX)</label>
+        <input type="number" id="agentTxAmount" placeholder="e.g. 50000">
+
+        <label>5. Commission Earned on This Transaction (UGX)</label>
+        <input type="number" id="agentTxCommission" placeholder="e.g. 500">
+
+        <button class="btn btn-green" onclick="recordAgentTransaction()">Save Transaction & Update Float</button>
+      </div>
+
+      <!-- STANDARD RETAIL / HARDWARE / SERVICE / WORKSHOP SALES FORM -->
+      <div id="standardSalesForm" class="form-section">
+        <div id="stockPickerWrapper">
+          <label id="lblPickStock">Pick Item from Stock (Auto-Deducts Quantity)</label>
+          <select id="saleStockSelect" onchange="autoFillSaleItem()">
+            <option value="CUSTOM">-- Or Type Item Name Below (Auto-Matches Stock) --</option>
+          </select>
+
+          <div id="saleItemPreviewBox" class="hidden" style="margin:8px 0; padding:8px; background:#eff6ff; border-radius:8px; border:1px solid #bfdbfe;">
+            <img id="saleItemPreviewImg" class="item-thumb" src="" alt="Item Photo">
+            <strong id="saleItemPreviewText" style="color:#1e3a8a; font-size:13px;"></strong>
+          </div>
+        </div>
+
+        <div id="serviceQuickPresets" class="hidden" style="margin-bottom:8px;">
+          <label style="margin-top:0;">Quick Tap Service / Menu Item</label>
+          <div id="servicePresetButtons" class="portion-row"></div>
+        </div>
+
+        <label id="lblItemName">Item / Service Name</label>
         <input type="text" id="itemName" list="saleStockSuggestions" oninput="matchTypedSaleItem()" placeholder="e.g. Sugar or White Star Soap">
         <datalist id="saleStockSuggestions"></datalist>
 
-        <label id="lblQtySold">Quantity or Portion Sold (e.g. 1, 0.5 Half, 0.25 Quarter)</label>
-        <div class="portion-row" id="portionButtonsRow">
-          <button type="button" class="portion-btn" onclick="setQuickPortion(1)">1 Full</button>
-          <button type="button" class="portion-btn" onclick="setQuickPortion(0.5)">1/2 Half (0.5)</button>
-          <button type="button" class="portion-btn" onclick="setQuickPortion(0.25)">1/4 Quarter (0.25)</button>
-          <button type="button" class="portion-btn" onclick="setQuickPortion(2)">2 Units</button>
+        <div id="serviceStaffWrapper" class="hidden">
+          <label>Staff / Attendant Name (Optional - Tracks Staff Performance)</label>
+          <input type="text" id="serviceStaffName" placeholder="e.g. Grace or Brian">
         </div>
-        <input type="number" id="saleQty" value="1" step="0.05" oninput="recalcSalePrice()">
+
+        <div id="qtyAndPortionWrapper">
+          <label id="lblQtySold">Quantity or Portion Sold (e.g. 1, 0.5 Half, 0.25 Quarter)</label>
+          <div class="portion-row" id="portionButtonsRow">
+            <button type="button" class="portion-btn" onclick="setQuickPortion(1)">1 Full</button>
+            <button type="button" class="portion-btn" onclick="setQuickPortion(0.5)">1/2 Half (0.5)</button>
+            <button type="button" class="portion-btn" onclick="setQuickPortion(0.25)">1/4 Quarter (0.25)</button>
+            <button type="button" class="portion-btn" onclick="setQuickPortion(2)">2 Units</button>
+          </div>
+          <input type="number" id="saleQty" value="1" step="0.05" oninput="recalcSalePrice()">
+        </div>
 
         <label id="lblSellPrice">Total Agreed Selling Price (UGX)</label>
         <input type="number" id="itemAmount" placeholder="e.g. 5000">
 
-        <label id="lblCostPrice">Total Cost Price (UGX - Optional)</label>
-        <input type="number" id="itemCost" placeholder="e.g. 4200">
+        <div id="costPriceWrapper">
+          <label id="lblCostPrice">Total Cost Price (UGX - Optional)</label>
+          <input type="number" id="itemCost" placeholder="e.g. 4200">
+        </div>
 
         <label id="lblPayMethod">Payment Method</label>
         <input type="hidden" id="payMethod" value="CASH">
@@ -292,8 +359,8 @@
         <thead>
           <tr>
             <th id="thSaleItem">Item & Time</th>
-            <th id="thSaleQty">Qty</th>
-            <th id="thSalePay">Pay</th>
+            <th id="thSaleQty">Qty / Type</th>
+            <th id="thSalePay">Pay / Net</th>
             <th id="thSaleAmt">Amount</th>
             <th id="thSaleVoid">Void</th>
           </tr>
@@ -304,79 +371,98 @@
       <button id="btnToggleProfit" class="btn btn-dark" onclick="toggleProfitView()">Show / Hide Owner Net Profit (PIN)</button>
     </div>
 
-    <!-- PAGE 2: SHOP STOCK & SHELF LEDGER -->
+    <!-- PAGE 2: SHOP STOCK OR AGENT FLOAT BALANCES -->
     <div id="pageStock" class="hidden">
       <div class="page-title">
         <svg class="title-icon" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
         <span id="titlePageStock">Shop Stock & Shelf Value</span>
       </div>
-
-      <div class="stat-card">
-        <p><strong id="lblStockCount">Total Products Listed:</strong> <span id="stockCount">0</span></p>
-        <p><strong id="lblStockVal">Total Expected Sales Value:</strong> <span id="stockExpectedValue">0</span> UGX</p>
+      <!-- MOBILE MONEY AGENT FLOAT SETUP (SHOWN ONLY FOR MOMO_AGENT) -->
+      <div id="agentFloatManager" class="form-section hidden" style="border-left:4px solid #eab308;">
+        <h3 style="margin-top:0; color:#854d0e;">Opening Cash & E-Float Capital</h3>
+        <p style="font-size:12px; color:#475569;">Enter your current Cash in Hand and E-Float balances when opening or adding capital:</p>
+        <label>Physical Cash in Drawer (UGX)</label>
+        <input type="number" id="inputAgentCash" placeholder="e.g. 500000">
+        <label>MTN MoMo Float Balance (UGX)</label>
+        <input type="number" id="inputAgentMtn" placeholder="e.g. 1000000">
+        <label>Airtel Money Float Balance (UGX)</label>
+        <input type="number" id="inputAgentAirtel" placeholder="e.g. 800000">
+        <label>Bank / PayWay Float Balance (UGX)</label>
+        <input type="number" id="inputAgentBank" placeholder="e.g. 300000">
+        <button class="btn btn-green" onclick="saveAgentBalances()">Save Float & Cash Balances</button>
       </div>
 
-      <div id="stockAddedConfirm" class="alert-ok hidden" style="background:#dcfce7; color:#166534; border:1px solid #86efac; font-weight:bold;"></div>
-      <div class="form-section">
-        <label id="lblBulkClass">Shop Class / Category</label>
-        <input type="text" id="bulkClass" list="classSuggestions" placeholder="Pick or type class (e.g. Food, Hardware)">
-        <datalist id="classSuggestions">
-          <option value="Food & Dry Goods">
-          <option value="Soap & Cleaning">
-          <option value="Drinks & Dairy">
-          <option value="Hardware & Building">
-          <option value="Stationery & Books">
-          <option value="Airtime & Mobile Money">
-        </datalist>
+      <!-- STANDARD STOCK LEDGER (SHOWN FOR RETAIL / HARDWARE / WORKSHOP) -->
+      <div id="standardStockManager">
+        <div class="stat-card">
+          <p><strong id="lblStockCount">Total Products Listed:</strong> <span id="stockCount">0</span></p>
+          <p><strong id="lblStockVal">Total Expected Sales Value:</strong> <span id="stockExpectedValue">0</span> UGX</p>
+        </div>
 
-        <label id="lblBulkName">Item Name (Auto-detects existing items to prevent duplicates)</label>
-        <input type="text" id="bulkName" list="existingStockDatalist" oninput="checkExistingStockMatch()" placeholder="e.g. White Star Soap or Sugar">
-        <datalist id="existingStockDatalist"></datalist>
-        <div id="duplicateStockHint" class="hidden" style="margin:6px 0; padding:8px; background:#fef9c3; color:#854d0e; border:1px solid #fde047; border-radius:6px; font-size:12px;"></div>
+        <div id="stockAddedConfirm" class="alert-ok hidden" style="background:#dcfce7; color:#166534; border:1px solid #86efac; font-weight:bold;"></div>
 
-        <label>Measurement Unit (for Bulk / Portions)</label>
-        <select id="bulkUnit">
-          <option value="kg">Kilograms (kg) - e.g. Sack of Sugar / Nails</option>
-          <option value="Bar">Bars - e.g. Long Soap Bar cut into pieces</option>
-          <option value="Litre">Litres - e.g. Cooking Oil / Paint / Milk</option>
-          <option value="Bag">Bags / Sacks - e.g. Cement / Posho</option>
-          <option value="Metre">Metres / Sheets - e.g. Wire / Iron Sheets</option>
-          <option value="Piece">Pieces / Packets</option>
-        </select>
+        <div class="form-section">
+          <label id="lblBulkClass">Shop Class / Category</label>
+          <input type="text" id="bulkClass" list="classSuggestions" placeholder="Pick or type class (e.g. Food, Hardware)">
+          <datalist id="classSuggestions">
+            <option value="Food & Dry Goods">
+            <option value="Soap & Cleaning">
+            <option value="Drinks & Dairy">
+            <option value="Cement & Iron Sheets">
+            <option value="Nails, Wire & Paint">
+            <option value="Seeds & Agro-Inputs">
+            <option value="Stationery & Books">
+          </datalist>
 
-        <label id="lblBulkQty">Quantity to Add in Stock (e.g. 50 kg or 25 Bars)</label>
-        <input type="number" id="bulkQty" step="0.5" placeholder="e.g. 50">
+          <label id="lblBulkName">Item Name (Auto-detects existing items to prevent duplicates)</label>
+          <input type="text" id="bulkName" list="existingStockDatalist" oninput="checkExistingStockMatch()" placeholder="e.g. White Star Soap or Sugar">
+          <datalist id="existingStockDatalist"></datalist>
+          <div id="duplicateStockHint" class="hidden" style="margin:6px 0; padding:8px; background:#fef9c3; color:#854d0e; border:1px solid #fde047; border-radius:6px; font-size:12px;"></div>
 
-        <label id="lblBulkCost">Buying Cost per 1 Full Unit (UGX)</label>
-        <input type="number" id="bulkCost" placeholder="e.g. 3800">
+          <label>Measurement Unit (for Bulk / Portions)</label>
+          <select id="bulkUnit">
+            <option value="kg">Kilograms (kg) - e.g. Sack of Sugar / Nails</option>
+            <option value="Bar">Bars - e.g. Long Soap Bar cut into pieces</option>
+            <option value="Litre">Litres - e.g. Cooking Oil / Paint / Milk</option>
+            <option value="Bag">Bags / Sacks - e.g. Cement / Posho</option>
+            <option value="Metre">Metres / Sheets - e.g. Wire / Iron Sheets</option>
+            <option value="Piece">Pieces / Packets</option>
+          </select>
 
-        <label id="lblBulkPrice">Selling Price per 1 Full Unit (UGX)</label>
-        <input type="number" id="bulkPrice" placeholder="e.g. 4500">
+          <label id="lblBulkQty">Quantity to Add in Stock (e.g. 50 kg or 25 Bars)</label>
+          <input type="number" id="bulkQty" step="0.5" placeholder="e.g. 50">
 
-        <label>Take / Pick Item Photo (Optional - Auto-shows when selling)</label>
-        <input type="file" id="bulkPhotoInput" accept="image/*" capture="environment">
+          <label id="lblBulkCost">Buying Cost per 1 Full Unit (UGX)</label>
+          <input type="number" id="bulkCost" placeholder="e.g. 3800">
 
-        <button id="btnAddStock" class="btn" onclick="addBulkItem()">+ Add / Update Item in Stock</button>
+          <label id="lblBulkPrice">Selling Price per 1 Full Unit (UGX)</label>
+          <input type="number" id="bulkPrice" placeholder="e.g. 4500">
+
+          <label>Take / Pick Item Photo (Optional - Auto-shows when selling)</label>
+          <input type="file" id="bulkPhotoInput" accept="image/*" capture="environment">
+
+          <button id="btnAddStock" class="btn" onclick="addBulkItem()">+ Add / Update Item in Stock</button>
+        </div>
+
+        <div class="form-section">
+          <label id="lblSearchStock" style="margin-top:0;">Search or Filter Stock</label>
+          <input type="text" id="searchStockInput" onkeyup="updateStockScreen()" placeholder="Type item name to search...">
+          <select id="filterClass" onchange="updateStockScreen()" style="margin-top:8px;">
+            <option value="ALL">Show All Shop Classes</option>
+          </select>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th id="thStockItem">Item & Left</th>
+              <th id="thStockPrice">Price</th>
+              <th id="thStockManage">Manage</th>
+            </tr>
+          </thead>
+          <tbody id="stockList"></tbody>
+        </table>
       </div>
-
-      <div class="form-section">
-        <label id="lblSearchStock" style="margin-top:0;">Search or Filter Stock</label>
-        <input type="text" id="searchStockInput" onkeyup="updateStockScreen()" placeholder="Type item name to search...">
-        <select id="filterClass" onchange="updateStockScreen()" style="margin-top:8px;">
-          <option value="ALL">Show All Shop Classes</option>
-        </select>
-      </div>
-
-      <table>
-        <thead>
-          <tr>
-            <th id="thStockItem">Item & Left</th>
-            <th id="thStockPrice">Price</th>
-            <th id="thStockManage">Manage</th>
-          </tr>
-        </thead>
-        <tbody id="stockList"></tbody>
-      </table>
     </div>
     <!-- PAGE 3: STEP-BY-STEP PRODUCTION BATCH -->
     <div id="pageBatch" class="hidden">
@@ -398,7 +484,7 @@
 
       <div class="form-section">
         <label style="margin-top:0;">Step A: Save Your Standard Process Steps (One-Time Setup)</label>
-        <input type="text" id="templateName" placeholder="Process Name (e.g. Book Binding)">
+        <input type="text" id="templateName" placeholder="Process Name (e.g. Book Binding or Bakery Loaf)">
         <input type="text" id="templateSteps" placeholder="Steps separated by commas (e.g. Buy Paper, Ruling, Counting, Sewing, Glue, Wrapping)">
         <button class="btn btn-dark" onclick="saveProcessTemplate()">Save Process Template</button>
       </div>
@@ -420,7 +506,7 @@
 
       <div id="batchContainer"></div>
     </div>
-    <!-- PAGE 4: MABANJA CUSTOMER DEBTS -->
+    <!-- PAGE 4: MABANJA / BUILDER CREDIT BOOK -->
     <div id="pageDebt" class="hidden">
       <div class="page-title">
         <svg class="title-icon" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
@@ -433,19 +519,19 @@
       </div>
 
       <div class="form-section">
-        <label id="lblDebtorName">Customer Name</label>
+        <label id="lblDebtorName">Customer / Contractor Name</label>
         <input type="text" id="debtorName" placeholder="e.g. Kato Ivan">
 
-        <label id="lblDebtorPhone">Customer Phone (e.g. 256772123456)</label>
-        <input type="text" id="debtorPhone" placeholder="2567...">
+        <label id="lblDebtorPhone">Customer Phone (e.g. 0772123456)</label>
+        <input type="text" id="debtorPhone" placeholder="0772...">
 
-        <label id="lblDebtItem">Items Taken</label>
-        <input type="text" id="debtItem" placeholder="e.g. 2kg Sugar & Bread">
+        <label id="lblDebtItem">Items / Site Details</label>
+        <input type="text" id="debtItem" placeholder="e.g. 2kg Sugar & Bread or Site B Cement">
 
         <label id="lblDebtAmt">Total Amount Owed (UGX)</label>
         <input type="number" id="debtAmount" placeholder="e.g. 14000">
 
-        <button id="btnAddDebt" class="btn" onclick="addDebt()">Save to Mabanja Book</button>
+        <button id="btnAddDebt" class="btn" onclick="addDebt()">Save to Credit Book</button>
       </div>
 
       <table>
@@ -459,7 +545,7 @@
         <tbody id="debtList"></tbody>
       </table>
     </div>
-    <!-- PAGE 5: EXPENSES & DAILY CLOSING REPORT -->
+    <!-- PAGE 5: EXPENSES & BUSINESS-SPECIFIC CLOSING REPORT -->
     <div id="pageExpenses" class="hidden">
       <div class="page-title">
         <svg class="title-icon" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
@@ -493,29 +579,46 @@
       </div>
 
       <div class="stat-card" id="printableReportCard" style="background:#ffffff; color:#000000; border:2px solid #1e293b;">
-        <h3 style="margin:0 0 6px 0; text-align:center; text-transform:uppercase;" id="repShopHeader">DUKABOOK CLOSING REPORT</h3>
+        <h3 style="margin:0 0 4px 0; text-align:center; text-transform:uppercase;" id="repShopHeader">DUKABOOK CLOSING REPORT</h3>
+        <p style="margin:0 0 6px 0; text-align:center; font-size:11px; font-weight:bold;" id="repBusinessTypeBadge">RETAIL SHOP LEDGER</p>
         <p><strong>Opening Date & Time:</strong> <span id="repOpeningTime">--</span></p>
         <p><strong>Closing Date & Time:</strong> <span id="reportDateLabel">--</span></p>
         <hr style="border:0; border-top:1px solid #000000; margin:8px 0;">
 
-        <p style="font-size:15px;"><strong>1. NET SALES (After Expenses): <span id="repNetSalesFirst">0</span> UGX</strong></p>
-        <p><strong>Total Revenue (Gross Day Sales):</strong> <span id="repTotalSales">0</span> UGX</p>
-        <p>• Physical Cash Sales: <span id="repCashSales">0</span> UGX</p>
-        <p>• MTN MoMo Sales: <span id="repMtnSales">0</span> UGX</p>
-        <p>• Airtel Money Sales: <span id="repAirtelSales">0</span> UGX</p>
-        <p>• Bank / Card Sales: <span id="repCardSales">0</span> UGX</p>
-        <p><strong>Expected Cash in Drawer:</strong> <span id="repDrawerCash">0</span> UGX</p>
-        <p><strong>Expected Sales on Shelf:</strong> <span id="repShelfSales">0</span> UGX</p>
-        <p><strong>Total Unpaid Mabanja:</strong> <span id="repMabanja">0</span> UGX</p>
-        <p><strong>True Net Profit (Owner PIN):</strong> <span id="repNetProfit">*** Locked ***</span></p>
+        <!-- TAILORED REPORT SECTION 1 (SWITCHES BETWEEN AGENT FLOAT SUMMARY & STANDARD SALES SUMMARY) -->
+        <div id="repStandardSummary">
+          <p style="font-size:15px;"><strong>1. NET SALES (After Expenses): <span id="repNetSalesFirst">0</span> UGX</strong></p>
+          <p><strong>Total Revenue (Gross Day Sales):</strong> <span id="repTotalSales">0</span> UGX</p>
+          <p>• Physical Cash Sales: <span id="repCashSales">0</span> UGX</p>
+          <p>• MTN MoMo Sales: <span id="repMtnSales">0</span> UGX</p>
+          <p>• Airtel Money Sales: <span id="repAirtelSales">0</span> UGX</p>
+          <p>• Bank / Card Sales: <span id="repCardSales">0</span> UGX</p>
+          <p><strong>Expected Cash in Drawer:</strong> <span id="repDrawerCash">0</span> UGX</p>
+          <p id="repShelfRow"><strong>Expected Sales on Shelf:</strong> <span id="repShelfSales">0</span> UGX</p>
+          <p><strong>Total Unpaid Credit / Mabanja:</strong> <span id="repMabanja">0</span> UGX</p>
+          <p><strong>True Net Profit (Owner PIN):</strong> <span id="repNetProfit">*** Locked ***</span></p>
+        </div>
+
+        <div id="repAgentSummary" class="hidden">
+          <p style="font-size:15px;"><strong>1. NET AGENT COMMISSION (After Expenses): <span id="repAgentNetComm">0</span> UGX</strong></p>
+          <p><strong>Gross Commission Earned:</strong> <span id="repAgentGrossComm">0</span> UGX</p>
+          <p><strong>Total Cash-In (Deposits + Airtime/Yaka):</strong> <span id="repAgentDeposits">0</span> UGX</p>
+          <p><strong>Total Cash-Out (Withdrawals Paid):</strong> <span id="repAgentWithdraws">0</span> UGX</p>
+          <hr style="border:0; border-top:1px dashed #000000; margin:6px 0;">
+          <p><strong>Closing Physical Cash in Drawer:</strong> <span id="repAgentClosingCash">0</span> UGX</p>
+          <p>• Closing MTN MoMo Float: <span id="repAgentClosingMtn">0</span> UGX</p>
+          <p>• Closing Airtel Money Float: <span id="repAgentClosingAirtel">0</span> UGX</p>
+          <p>• Closing Bank / Other Float: <span id="repAgentClosingBank">0</span> UGX</p>
+          <p><strong>Total Closing Capital (Cash + All Floats):</strong> <span id="repAgentTotalCapital">0</span> UGX</p>
+        </div>
 
         <hr style="border:0; border-top:1px solid #000000; margin:8px 0;">
-        <p style="margin-bottom:4px;"><strong>2. ITEMS SOLD BY CATEGORY:</strong></p>
-        <div id="repCategoryBreakdown" style="font-size:12px; margin-bottom:8px;">No sales recorded yet.</div>
+        <p style="margin-bottom:4px;"><strong id="repSec2Title">2. ITEMS SOLD BY CATEGORY:</strong></p>
+        <div id="repCategoryBreakdown" style="font-size:12px; margin-bottom:8px;">No records yet.</div>
 
         <hr style="border:0; border-top:1px solid #000000; margin:8px 0;">
-        <p style="margin-bottom:4px;"><strong>3. BEST-SELLING ITEMS OF THE DAY:</strong></p>
-        <div id="repBestSellers" style="font-size:12px; font-weight:bold; margin-bottom:8px;">No sales recorded yet.</div>
+        <p style="margin-bottom:4px;"><strong id="repSec3Title">3. BEST-SELLING ITEMS OF THE DAY:</strong></p>
+        <div id="repBestSellers" style="font-size:12px; font-weight:bold; margin-bottom:8px;">No records yet.</div>
 
         <hr style="border:0; border-top:1px solid #000000; margin:8px 0;">
         <p style="margin-bottom:4px;"><strong>4. DAILY EXPENSES LOG (Total: -<span id="repExpenses">0</span> UGX):</strong></p>
@@ -577,14 +680,14 @@
       <div class="form-section no-print" style="border-left:4px solid #1e3a8a; background:#f8fafc;">
         <label style="margin-top:0; color:#1e3a8a;">DukaBook Support Center & Help</label>
         <p style="font-size:12px; color:#334155; margin:4px 0 10px 0;">
-          Need help setting up your shop, recovering your PIN, or training your staff? Reach DukaBook Support anytime:
+          Need help setting up your business, recovering your PIN, or training your staff? Reach DukaBook Support anytime:
         </p>
         <button class="btn btn-green" onclick="contactSupportWhatsApp()" style="background:#16a34a;">Chat with DukaBook Support on WhatsApp</button>
         <button class="btn btn-dark" onclick="toggleSupportFaq()">View Quick User Guide & FAQ</button>
         <div id="supportFaqBox" class="hidden" style="margin-top:10px; font-size:12px; color:#1e293b; background:#ffffff; padding:10px; border-radius:6px; border:1px solid #cbd5e1;">
-          <p style="margin:0 0 6px 0;"><strong>1. How do I sell half or quarter portions?</strong><br>Pick your item in Sales, then tap <strong>1/2 Half (0.5)</strong> or <strong>1/4 Quarter (0.25)</strong>—DukaBook calculates the price and deducts the exact fraction automatically.</p>
-          <p style="margin:0 0 6px 0;"><strong>2. Does my data stay safe without internet?</strong><br>Yes! Everything saves directly on your phone first and uploads to the cloud automatically whenever data turns back on.</p>
-          <p style="margin:0;"><strong>3. What if I lose my phone?</strong><br>Install DukaBook on your new phone, tap <strong>Already Registered? Restore from Cloud</strong>, and enter your registered phone number.</p>
+          <p style="margin:0 0 6px 0;"><strong>1. Mobile Money & Agent Banking:</strong><br>Set your opening Cash and MTN/Airtel Float in the <strong>Float & Cash</strong> tab. Every Deposit adds Cash & deducts Float; every Withdrawal deducts Cash & adds Float automatically!</p>
+          <p style="margin:0 0 6px 0;"><strong>2. Retail & Hardware Portions:</strong><br>Pick your item in Sales, then tap <strong>1/2 Half (0.5)</strong> or <strong>1/4 Quarter (0.25)</strong>—DukaBook calculates the exact price and deducts the fraction automatically.</p>
+          <p style="margin:0;"><strong>3. Offline Safety & Cloud Restore:</strong><br>Everything saves directly on your phone first and syncs to the cloud automatically whenever internet turns back on.</p>
         </div>
       </div>
     </div>

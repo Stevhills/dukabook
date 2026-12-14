@@ -1,5 +1,5 @@
 const API_BASE = "https://dukabook.onrender.com/api";
-const APP_VERSION = "8.5";
+const APP_VERSION = "8.6";
 
 let sales = JSON.parse(localStorage.getItem("shopSales")) || [];
 let debts = JSON.parse(localStorage.getItem("shopDebts")) || [];
@@ -7,6 +7,12 @@ let stocks = JSON.parse(localStorage.getItem("shopStocks")) || [];
 let expenses = JSON.parse(localStorage.getItem("shopExpenses")) || [];
 let batches = JSON.parse(localStorage.getItem("shopBatches")) || [];
 let monthlyArchive = JSON.parse(localStorage.getItem("shopMonthlyArchive")) || [];
+let agentBalances = JSON.parse(localStorage.getItem("shopAgentBalances")) || {
+  cash: 0,
+  mtn: 0,
+  airtel: 0,
+  bank: 0
+};
 let templates = JSON.parse(localStorage.getItem("shopBatchTemplates")) || [
   { name: "Book Binding Standard", steps: ["Buy Papers", "Ruling", "Counting", "Sewing", "Binding Glue", "Wrapping"] }
 ];
@@ -34,6 +40,10 @@ let trueNetProfit = 0;
 let totalExpectedStockSales = 0;
 let totalMabanjaOwed = 0;
 
+let agentDepositsTotal = 0;
+let agentWithdrawsTotal = 0;
+let agentGrossCommission = 0;
+
 function getCurrentDateTime() {
   let now = new Date();
   let dateStr = now.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
@@ -50,19 +60,13 @@ function checkAutomaticNewDay() {
   let todayKey = new Date().toDateString();
   if (activeDateKey !== todayKey) {
     if (sales.length > 0 || expenses.length > 0) {
-      let prevSalesTotal = 0;
-      let prevExpTotal = 0;
-      for (let i = 0; i < sales.length; i++) {
-        prevSalesTotal = prevSalesTotal + (sales[i].amount || 0);
-      }
-      for (let j = 0; j < expenses.length; j++) {
-        prevExpTotal = prevExpTotal + (expenses[j].amount || 0);
-      }
+      calculateTotals();
+      let daySummaryRevenue = businessType === "MOMO_AGENT" ? agentGrossCommission : allSalesTotal;
       monthlyArchive.unshift({
         dateLabel: dayOpeningStamp + " to " + getCurrentDateTime(),
-        totalSales: prevSalesTotal,
-        totalExpenses: prevExpTotal,
-        netSales: prevSalesTotal - prevExpTotal,
+        totalSales: daySummaryRevenue,
+        totalExpenses: expensesGrandTotal,
+        netSales: daySummaryRevenue - expensesGrandTotal,
         salesList: sales
       });
       localStorage.setItem("shopMonthlyArchive", JSON.stringify(monthlyArchive));
@@ -114,7 +118,7 @@ const LANG_DICT = {
     langBtn: "Luganda",
     welcomeTitle: "Welcome to DukaBook!",
     welcomeDesc: "Register your business once to unlock your tailored offline & cloud notebook.",
-    regType: "Select Your Business Type (Tailors Your App UI)",
+    regType: "Select Your Business Type (Tailors Your Screen & Reports)",
     regName: "Your Full Name",
     regPhone: "Your Phone Number (WhatsApp / MoMo)",
     regShop: "Your Shop / Business Name",
@@ -131,7 +135,7 @@ const LANG_DICT = {
     shelfSales: "Expected Sales on Shelf:",
     netProfit: "Owner Net Profit:",
     pickStock: "Pick Item from Stock (Auto-Deducts Quantity)",
-    itemName: "Item Name (Typing auto-shows saved photo & price)",
+    itemName: "Item / Service Name",
     qtySold: "Quantity or Portion Sold (e.g. 1, 0.5 Half, 0.25 Quarter)",
     portionFull: "1 Full",
     portionHalf: "1/2 Half (0.5)",
@@ -142,8 +146,8 @@ const LANG_DICT = {
     payMethod: "Payment Method",
     saveSale: "Save Sale & Deduct Stock",
     thItem: "Item & Time",
-    thQty: "Qty",
-    thPay: "Pay",
+    thQty: "Qty / Type",
+    thPay: "Pay / Net",
     thAmt: "Amount",
     thVoid: "Void",
     toggleProfit: "Show / Hide Owner Net Profit (PIN)",
@@ -162,11 +166,11 @@ const LANG_DICT = {
     titleDebt: "Mabanja Customer Credit Book",
     totalDebt: "Total Unpaid Mabanja:",
     debtCount: "Customers Owing:",
-    debtorName: "Customer Name",
-    debtorPhone: "Customer Phone (e.g. 256772123456)",
-    debtItem: "Items Taken",
+    debtorName: "Customer / Contractor Name",
+    debtorPhone: "Customer Phone (e.g. 0772123456)",
+    debtItem: "Items / Site Details",
     debtAmt: "Total Amount Owed (UGX)",
-    addDebt: "Save to Mabanja Book",
+    addDebt: "Save to Credit Book",
     titleExp: "Expenses & Daily Closing Report",
     expTotal: "Today's Cash Expenses:",
     logExp: "Log Daily Cash Expense",
@@ -193,7 +197,7 @@ const LANG_DICT = {
     shelfSales: "Ssente ezisuubirwa mu Bintu ebisigadde:",
     netProfit: "Amagoba ga Nannyini Dduuka:",
     pickStock: "Londa Ekintu mu Stock (Kikendeeza obungi kyokka)",
-    itemName: "Erinnya ly'Ekintu (Wandiika kireete ekifaananyi)",
+    itemName: "Erinnya ly'Ekintu oba Omulimu",
     qtySold: "Obungi oba Ekitundu (1, 0.5 Kitundu, 0.25 Kota)",
     portionFull: "1 Kyonna",
     portionHalf: "1/2 Kitundu (0.5)",
@@ -202,7 +206,7 @@ const LANG_DICT = {
     sellPrice: "Omuwendo gwonna gwe bakkiriziganyizza (UGX)",
     costPrice: "Omuwendo gwe wakigulako (UGX - Si kya tteeka)",
     payMethod: "Engeri y'Okusasula",
-    saveSale: "Tereka Okutunda & Kendeeza Stock",
+    saveSale: "Tereka Okutunda",
     thItem: "Ekintu & Essaawa",
     thQty: "Obungi",
     thPay: "Enkola",
@@ -225,7 +229,7 @@ const LANG_DICT = {
     totalDebt: "Amabanja gonna agatasasuddwa:",
     debtCount: "Abantu abalina amabanja:",
     debtorName: "Erinnya lya Kasitoma",
-    debtorPhone: "Essimu ya Kasitoma (2567...)",
+    debtorPhone: "Essimu ya Kasitoma (0772...)",
     debtItem: "Ebintu bye yatwala",
     debtAmt: "Ssente zonna z'abanja (UGX)",
     addDebt: "Tereka mu Kitabo ky'Amabanja",
@@ -236,28 +240,91 @@ const LANG_DICT = {
   }
 };
 function applyBusinessTypeUI() {
-  let tabBatch = document.getElementById("tabBatch");
-  let navStock = document.getElementById("navTxtStock");
-  let navSales = document.getElementById("navTxtSales");
-  let navDebt = document.getElementById("navTxtDebt");
-  let portionRow = document.getElementById("portionButtonsRow");
   let d = LANG_DICT[currentLang] || LANG_DICT.EN;
+  let tabStock = document.getElementById("tabStock");
+  let tabBatch = document.getElementById("tabBatch");
+  let navSales = document.getElementById("navTxtSales");
+  let navStock = document.getElementById("navTxtStock");
+  let navDebt = document.getElementById("navTxtDebt");
+  let titleSales = document.getElementById("titlePageSales");
+  let titleStock = document.getElementById("titlePageStock");
+  let titleDebt = document.getElementById("titlePageDebt");
+  let btnSaveSale = document.getElementById("btnSaveSale");
 
-  if (tabBatch) tabBatch.classList.remove("hidden");
+  let stdStats = document.getElementById("standardSalesStats");
+  let agentStats = document.getElementById("momoAgentStats");
+  let stdForm = document.getElementById("standardSalesForm");
+  let agentForm = document.getElementById("momoAgentForm");
 
-  if (businessType === "HARDWARE") {
+  let stdStockMgr = document.getElementById("standardStockManager");
+  let agentFloatMgr = document.getElementById("agentFloatManager");
+
+  let stockPicker = document.getElementById("stockPickerWrapper");
+  let servicePresets = document.getElementById("serviceQuickPresets");
+  let serviceStaff = document.getElementById("serviceStaffWrapper");
+  let qtyPortionWrap = document.getElementById("qtyAndPortionWrapper");
+  let costWrap = document.getElementById("costPriceWrapper");
+  let shelfRow = document.getElementById("shelfValStatRow");
+  let portionRow = document.getElementById("portionButtonsRow");
+
+  tabStock.classList.remove("hidden");
+  tabBatch.classList.remove("hidden");
+  stdStats.classList.remove("hidden");
+  agentStats.classList.add("hidden");
+  stdForm.classList.remove("hidden");
+  agentForm.classList.add("hidden");
+  stdStockMgr.classList.remove("hidden");
+  agentFloatMgr.classList.add("hidden");
+  stockPicker.classList.remove("hidden");
+  servicePresets.classList.add("hidden");
+  serviceStaff.classList.add("hidden");
+  qtyPortionWrap.classList.remove("hidden");
+  costWrap.classList.remove("hidden");
+  shelfRow.classList.remove("hidden");
+
+  if (businessType === "MOMO_AGENT") {
+    navSales.innerText = "Transactions";
+    navStock.innerText = "Float & Cash";
+    titleSales.innerText = "Mobile Money & Agent Ledger";
+    titleStock.innerText = "Agent Float & Cash Balances";
+    tabBatch.classList.add("hidden");
+    stdStats.classList.add("hidden");
+    agentStats.classList.remove("hidden");
+    stdForm.classList.add("hidden");
+    agentForm.classList.remove("hidden");
+    stdStockMgr.classList.add("hidden");
+    agentFloatMgr.classList.remove("hidden");
+
+    document.getElementById("inputAgentCash").value = agentBalances.cash || 0;
+    document.getElementById("inputAgentMtn").value = agentBalances.mtn || 0;
+    document.getElementById("inputAgentAirtel").value = agentBalances.airtel || 0;
+    document.getElementById("inputAgentBank").value = agentBalances.bank || 0;
+  } else if (businessType === "SERVICE") {
+    navSales.innerText = currentLang === "LUG" ? "Emirimu" : "Services";
+    titleSales.innerText = "Daily Services / Menu & Cash Drawer";
+    btnSaveSale.innerText = "Save Service / Order";
+    tabStock.classList.add("hidden");
+    tabBatch.classList.add("hidden");
+    stockPicker.classList.add("hidden");
+    servicePresets.classList.remove("hidden");
+    serviceStaff.classList.remove("hidden");
+    qtyPortionWrap.classList.add("hidden");
+    costWrap.classList.add("hidden");
+    shelfRow.classList.add("hidden");
+
+    document.getElementById("servicePresetButtons").innerHTML =
+      "<button type='button' class='portion-btn' onclick=\"fillServicePreset('Haircut / Trim', 10000)\">Haircut (10k)</button>" +
+      "<button type='button' class='portion-btn' onclick=\"fillServicePreset('Braiding / Styling', 25000)\">Braiding (25k)</button>" +
+      "<button type='button' class='portion-btn' onclick=\"fillServicePreset('Meal / Plate', 8000)\">Meal / Plate (8k)</button>" +
+      "<button type='button' class='portion-btn' onclick=\"fillServicePreset('Car Wash', 15000)\">Car Wash (15k)</button>";
+  } else if (businessType === "HARDWARE") {
     navDebt.innerText = currentLang === "LUG" ? "Amabanja" : "Builder Credit";
+    titleDebt.innerText = "Builder & Contractor Credit Ledger";
     portionRow.innerHTML =
       "<button type='button' class='portion-btn' onclick='setQuickPortion(1)'>" + d.portionFull + "</button>" +
       "<button type='button' class='portion-btn' onclick='setQuickPortion(0.5)'>" + d.portionHalf + "</button>" +
       "<button type='button' class='portion-btn' onclick='setQuickPortion(0.25)'>" + d.portionQuarter + "</button>" +
       "<button type='button' class='portion-btn' onclick='setQuickPortion(10)'>10 Units</button>";
-  } else if (businessType === "MOMO_AGENT") {
-    navSales.innerText = currentLang === "LUG" ? "Okutunda" : "Transactions";
-    navStock.innerText = currentLang === "LUG" ? "Float" : "Float & Cash";
-    if (tabBatch) tabBatch.classList.add("hidden");
-  } else if (businessType === "SERVICE") {
-    if (tabBatch) tabBatch.classList.add("hidden");
   } else {
     portionRow.innerHTML =
       "<button type='button' class='portion-btn' onclick='setQuickPortion(1)'>" + d.portionFull + "</button>" +
@@ -360,6 +427,9 @@ function checkOnboardingStatus() {
     document.getElementById("shopNameInput").value = businessName;
     document.getElementById("ownerPhoneInput").value = ownerPhone;
     document.getElementById("settingsBusinessType").value = businessType;
+    if (businessType === "WORKSHOP") {
+      openPage("BATCH");
+    }
   }
 }
 
@@ -420,6 +490,7 @@ function triggerCloudBackup(isManual) {
       stocks: stocks,
       expenses: expenses,
       batches: batches,
+      agentBalances: agentBalances,
       monthlyArchive: monthlyArchive,
       templates: templates
     });
@@ -504,24 +575,37 @@ function calculateTotals() {
   totalExpectedStockSales = 0;
   totalMabanjaOwed = 0;
 
-  for (let i = 0; i < sales.length; i++) {
-    let s = sales[i];
-    if (s.method === "CASH") {
-      cashSalesTotal = cashSalesTotal + s.amount;
-    } else if (s.method === "MTN" || s.method === "MOMO") {
-      mtnSalesTotal = mtnSalesTotal + s.amount;
-    } else if (s.method === "AIRTEL") {
-      airtelSalesTotal = airtelSalesTotal + s.amount;
-    } else if (s.method === "CARD") {
-      cardSalesTotal = cardSalesTotal + s.amount;
-    } else {
-      mtnSalesTotal = mtnSalesTotal + s.amount;
-    }
-    grossProfit = grossProfit + (s.amount - (s.cost || 0));
-  }
+  agentDepositsTotal = 0;
+  agentWithdrawsTotal = 0;
+  agentGrossCommission = 0;
 
   for (let j = 0; j < expenses.length; j++) {
     expensesGrandTotal = expensesGrandTotal + expenses[j].amount;
+  }
+
+  for (let i = 0; i < sales.length; i++) {
+    let s = sales[i];
+    if (s.isAgentTx) {
+      agentGrossCommission = agentGrossCommission + (s.commission || 0);
+      if (s.txType === "WITHDRAW") {
+        agentWithdrawsTotal = agentWithdrawsTotal + s.amount;
+      } else {
+        agentDepositsTotal = agentDepositsTotal + s.amount;
+      }
+    } else {
+      if (s.method === "CASH") {
+        cashSalesTotal = cashSalesTotal + s.amount;
+      } else if (s.method === "MTN" || s.method === "MOMO") {
+        mtnSalesTotal = mtnSalesTotal + s.amount;
+      } else if (s.method === "AIRTEL") {
+        airtelSalesTotal = airtelSalesTotal + s.amount;
+      } else if (s.method === "CARD") {
+        cardSalesTotal = cardSalesTotal + s.amount;
+      } else {
+        mtnSalesTotal = mtnSalesTotal + s.amount;
+      }
+      grossProfit = grossProfit + (s.amount - (s.cost || 0));
+    }
   }
 
   for (let k = 0; k < stocks.length; k++) {
@@ -533,29 +617,114 @@ function calculateTotals() {
   }
 
   allSalesTotal = cashSalesTotal + mtnSalesTotal + airtelSalesTotal + cardSalesTotal;
-  drawerCashExpected = cashSalesTotal - expensesGrandTotal;
-  trueNetProfit = grossProfit - expensesGrandTotal;
+  if (businessType === "MOMO_AGENT") {
+    drawerCashExpected = (agentBalances.cash || 0) - expensesGrandTotal;
+    trueNetProfit = agentGrossCommission - expensesGrandTotal;
+  } else {
+    drawerCashExpected = cashSalesTotal - expensesGrandTotal;
+    trueNetProfit = grossProfit - expensesGrandTotal;
+  }
 }
 
 function updateStockAlertBanner() {
   let alertBox = document.getElementById("stockAlertBox");
-  let lowList = [];
-  for (let i = 0; i < stocks.length; i++) {
-    if (stocks[i].qty <= 3) {
-      let uLabel = stocks[i].unit || "units";
-      lowList.push(stocks[i].name + " (" + stocks[i].qty + " " + uLabel + " left)");
+  if (businessType === "MOMO_AGENT") {
+    let totalAllFloats = (agentBalances.mtn || 0) + (agentBalances.airtel || 0) + (agentBalances.bank || 0);
+    alertBox.className = "alert-ok";
+    alertBox.innerHTML = "Agent Status: " + drawerCashExpected.toLocaleString() + " UGX Cash in Hand | " + totalAllFloats.toLocaleString() + " UGX Total E-Float.";
+  } else if (businessType === "SERVICE") {
+    alertBox.className = "alert-ok";
+    alertBox.innerHTML = businessName + " — " + sales.length + " services/orders recorded today (" + allSalesTotal.toLocaleString() + " UGX).";
+  } else {
+    let lowList = [];
+    for (let i = 0; i < stocks.length; i++) {
+      if (stocks[i].qty <= 3) {
+        let uLabel = stocks[i].unit || "units";
+        lowList.push(stocks[i].name + " (" + stocks[i].qty + " " + uLabel + " left)");
+      }
+    }
+    if (lowList.length > 0) {
+      alertBox.className = "alert-banner";
+      alertBox.innerHTML = "LOW STOCK ALERT: " + lowList.join(", ") + " — Restock soon!";
+    } else if (stocks.length === 0) {
+      alertBox.className = "alert-ok";
+      alertBox.innerHTML = "Welcome " + ownerName + "! Go to Stock to add your items.";
+    } else {
+      alertBox.className = "alert-ok";
+      alertBox.innerHTML = "All " + stocks.length + " items are well stocked (" + totalExpectedStockSales.toLocaleString() + " UGX on shelf).";
     }
   }
-  if (lowList.length > 0) {
-    alertBox.className = "alert-banner";
-    alertBox.innerHTML = "LOW STOCK ALERT: " + lowList.join(", ") + " — Restock soon!";
-  } else if (stocks.length === 0) {
-    alertBox.className = "alert-ok";
-    alertBox.innerHTML = "Welcome " + ownerName + "! Go to Stock to add your shop items.";
+}
+function selectAgentTxType(txCode) {
+  document.getElementById("agentTxType").value = txCode;
+  document.getElementById("txOptDEPOSIT").classList.remove("pay-selected");
+  document.getElementById("txOptWITHDRAW").classList.remove("pay-selected");
+  document.getElementById("txOptAIRTIME").classList.remove("pay-selected");
+  document.getElementById("txOptUTILITY").classList.remove("pay-selected");
+  document.getElementById("txOpt" + txCode).classList.add("pay-selected");
+}
+
+function saveAgentBalances() {
+  agentBalances.cash = parseInt(document.getElementById("inputAgentCash").value) || 0;
+  agentBalances.mtn = parseInt(document.getElementById("inputAgentMtn").value) || 0;
+  agentBalances.airtel = parseInt(document.getElementById("inputAgentAirtel").value) || 0;
+  agentBalances.bank = parseInt(document.getElementById("inputAgentBank").value) || 0;
+  localStorage.setItem("shopAgentBalances", JSON.stringify(agentBalances));
+  markDataChanged();
+  updateSalesScreen();
+  alert("Opening Cash & E-Float balances saved!");
+}
+
+function recordAgentTransaction() {
+  let txType = document.getElementById("agentTxType").value;
+  let netCode = document.getElementById("agentNetwork").value;
+  let custRef = document.getElementById("agentCustomerRef").value.trim() || "Walk-in Customer";
+  let txAmt = parseInt(document.getElementById("agentTxAmount").value);
+  let commAmt = parseInt(document.getElementById("agentTxCommission").value) || 0;
+
+  if (!isNaN(txAmt) && txAmt > 0) {
+    if (txType === "WITHDRAW") {
+      agentBalances.cash = (agentBalances.cash || 0) - txAmt;
+      if (netCode === "MTN") agentBalances.mtn = (agentBalances.mtn || 0) + txAmt;
+      if (netCode === "AIRTEL") agentBalances.airtel = (agentBalances.airtel || 0) + txAmt;
+      if (netCode === "BANK") agentBalances.bank = (agentBalances.bank || 0) + txAmt;
+    } else {
+      agentBalances.cash = (agentBalances.cash || 0) + txAmt;
+      if (netCode === "MTN") agentBalances.mtn = (agentBalances.mtn || 0) - txAmt;
+      if (netCode === "AIRTEL") agentBalances.airtel = (agentBalances.airtel || 0) - txAmt;
+      if (netCode === "BANK") agentBalances.bank = (agentBalances.bank || 0) - txAmt;
+    }
+
+    localStorage.setItem("shopAgentBalances", JSON.stringify(agentBalances));
+
+    sales.unshift({
+      isAgentTx: true,
+      txType: txType,
+      network: netCode,
+      name: txType + " (" + custRef + ")",
+      category: netCode + " " + txType,
+      qty: 1,
+      amount: txAmt,
+      commission: commAmt,
+      method: netCode,
+      recordedAt: getCurrentDateTime()
+    });
+
+    localStorage.setItem("shopSales", JSON.stringify(sales));
+    markDataChanged();
+
+    document.getElementById("agentCustomerRef").value = "";
+    document.getElementById("agentTxAmount").value = "";
+    document.getElementById("agentTxCommission").value = "";
+    updateSalesScreen();
   } else {
-    alertBox.className = "alert-ok";
-    alertBox.innerHTML = "All " + stocks.length + " shop items are well stocked (" + totalExpectedStockSales.toLocaleString() + " UGX on shelf).";
+    alert("Please enter a valid transaction amount.");
   }
+}
+
+function fillServicePreset(serviceTitle, defaultPrice) {
+  document.getElementById("itemName").value = serviceTitle;
+  document.getElementById("itemAmount").value = defaultPrice;
 }
 function normalizeItemKey(rawText) {
   return rawText.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -616,31 +785,33 @@ function autoFillSaleItem() {
 }
 
 function matchTypedSaleItem() {
-  let typedVal = document.getElementById("itemName").value.trim();
-  let cleanTyped = normalizeItemKey(typedVal);
-  let qtyVal = parseFloat(document.getElementById("saleQty").value) || 1;
-  let matchedIndex = -1;
+  if (businessType !== "SERVICE") {
+    let typedVal = document.getElementById("itemName").value.trim();
+    let cleanTyped = normalizeItemKey(typedVal);
+    let qtyVal = parseFloat(document.getElementById("saleQty").value) || 1;
+    let matchedIndex = -1;
 
-  if (cleanTyped.length >= 2) {
-    for (let i = 0; i < stocks.length; i++) {
-      let cleanStockName = normalizeItemKey(stocks[i].name);
-      if (cleanStockName === cleanTyped || cleanStockName.indexOf(cleanTyped) === 0) {
-        if (matchedIndex === -1) {
-          matchedIndex = i;
+    if (cleanTyped.length >= 2) {
+      for (let i = 0; i < stocks.length; i++) {
+        let cleanStockName = normalizeItemKey(stocks[i].name);
+        if (cleanStockName === cleanTyped || cleanStockName.indexOf(cleanTyped) === 0) {
+          if (matchedIndex === -1) {
+            matchedIndex = i;
+          }
         }
       }
     }
-  }
 
-  if (matchedIndex !== -1) {
-    let item = stocks[matchedIndex];
-    document.getElementById("saleStockSelect").value = String(matchedIndex);
-    document.getElementById("itemAmount").value = Math.round(item.price * qtyVal);
-    document.getElementById("itemCost").value = Math.round((item.cost || 0) * qtyVal);
-    showStockPreviewCard(item);
-  } else {
-    document.getElementById("saleStockSelect").value = "CUSTOM";
-    document.getElementById("saleItemPreviewBox").classList.add("hidden");
+    if (matchedIndex !== -1) {
+      let item = stocks[matchedIndex];
+      document.getElementById("saleStockSelect").value = String(matchedIndex);
+      document.getElementById("itemAmount").value = Math.round(item.price * qtyVal);
+      document.getElementById("itemCost").value = Math.round((item.cost || 0) * qtyVal);
+      showStockPreviewCard(item);
+    } else {
+      document.getElementById("saleStockSelect").value = "CUSTOM";
+      document.getElementById("saleItemPreviewBox").classList.add("hidden");
+    }
   }
 }
 
@@ -670,6 +841,7 @@ function recalcSalePrice() {
 function recordSale() {
   let selectedIdx = document.getElementById("saleStockSelect").value;
   let itemInput = document.getElementById("itemName").value.trim();
+  let staffInput = document.getElementById("serviceStaffName").value.trim();
   let qtySold = parseFloat(document.getElementById("saleQty").value) || 1;
   let amountInput = parseInt(document.getElementById("itemAmount").value);
   let costInput = parseInt(document.getElementById("itemCost").value) || 0;
@@ -678,11 +850,11 @@ function recordSale() {
 
   if (itemInput !== "" && !isNaN(amountInput) && amountInput > 0 && qtySold > 0) {
     let stockIndexNum = -1;
-    let itemCategory = "General";
+    let itemCategory = businessType === "SERVICE" ? "Services" : "General";
     let itemUnit = "";
     let canSave = true;
 
-    if (selectedIdx !== "CUSTOM") {
+    if (selectedIdx !== "CUSTOM" && businessType !== "SERVICE") {
       stockIndexNum = parseInt(selectedIdx);
       let chosenStock = stocks[stockIndexNum];
       itemInput = chosenStock.name;
@@ -700,6 +872,7 @@ function recordSale() {
     if (canSave) {
       sales.unshift({
         name: itemInput,
+        staffName: staffInput,
         category: itemCategory,
         unit: itemUnit,
         qty: qtySold,
@@ -716,6 +889,7 @@ function recordSale() {
       document.getElementById("saleStockSelect").value = "CUSTOM";
       document.getElementById("saleItemPreviewBox").classList.add("hidden");
       document.getElementById("itemName").value = "";
+      document.getElementById("serviceStaffName").value = "";
       document.getElementById("saleQty").value = "1";
       document.getElementById("itemAmount").value = "";
       document.getElementById("itemCost").value = "";
@@ -725,17 +899,30 @@ function recordSale() {
       updateSalesScreen();
     }
   } else {
-    alert("Please enter a valid item, portion/quantity, and selling price.");
+    alert("Please enter a valid item/service and price.");
   }
 }
 
 function voidSale(index) {
   let s = sales[index];
-  let displayTitle = s.name || s.item || "Item";
+  let displayTitle = s.name || "Entry";
   let displayQty = s.qty || 1;
   let enteredPin = prompt("Enter 4-Digit Owner PIN to VOID '" + displayTitle + "' (" + s.amount.toLocaleString() + " UGX):");
   if (enteredPin === ownerPin) {
-    if (s.stockIdx !== undefined && s.stockIdx >= 0 && stocks[s.stockIdx]) {
+    if (s.isAgentTx) {
+      if (s.txType === "WITHDRAW") {
+        agentBalances.cash = (agentBalances.cash || 0) + s.amount;
+        if (s.network === "MTN") agentBalances.mtn = (agentBalances.mtn || 0) - s.amount;
+        if (s.network === "AIRTEL") agentBalances.airtel = (agentBalances.airtel || 0) - s.amount;
+        if (s.network === "BANK") agentBalances.bank = (agentBalances.bank || 0) - s.amount;
+      } else {
+        agentBalances.cash = (agentBalances.cash || 0) - s.amount;
+        if (s.network === "MTN") agentBalances.mtn = (agentBalances.mtn || 0) + s.amount;
+        if (s.network === "AIRTEL") agentBalances.airtel = (agentBalances.airtel || 0) + s.amount;
+        if (s.network === "BANK") agentBalances.bank = (agentBalances.bank || 0) + s.amount;
+      }
+      localStorage.setItem("shopAgentBalances", JSON.stringify(agentBalances));
+    } else if (s.stockIdx !== undefined && s.stockIdx >= 0 && stocks[s.stockIdx]) {
       stocks[s.stockIdx].qty = Math.round((stocks[s.stockIdx].qty + displayQty) * 100) / 100;
       localStorage.setItem("shopStocks", JSON.stringify(stocks));
     }
@@ -745,7 +932,7 @@ function voidSale(index) {
     updateStockScreen();
     updateSalesScreen();
   } else {
-    alert("Access Denied: Only the Shop Owner can void a sale.");
+    alert("Access Denied: Only the Owner can void an entry.");
   }
 }
 
@@ -754,7 +941,7 @@ function toggleProfitView() {
     showProfit = false;
     updateSalesScreen();
   } else {
-    let enteredPin = prompt("Enter 4-Digit Owner PIN to view Net Profit:");
+    let enteredPin = prompt("Enter 4-Digit Owner PIN to view Net Profit / Commission:");
     if (enteredPin === ownerPin) {
       showProfit = true;
       updateSalesScreen();
@@ -769,8 +956,8 @@ function formatPaymentBadge(methodCode) {
     return "<span class='pay-badge-mtn'>MTN</span>";
   } else if (methodCode === "AIRTEL") {
     return "<span class='pay-badge-airtel'>AIRTEL</span>";
-  } else if (methodCode === "CARD") {
-    return "<span class='pay-badge-card'>CARD</span>";
+  } else if (methodCode === "CARD" || methodCode === "BANK") {
+    return "<span class='pay-badge-card'>BANK/CARD</span>";
   }
   return "<span class='pay-badge-cash'>CASH</span>";
 }
@@ -781,18 +968,30 @@ function updateSalesScreen() {
 
   for (let i = 0; i < sales.length; i++) {
     let current = sales[i];
-    let safeName = current.name || current.item || "Quick Sale";
-    let safeQty = current.qty || 1;
-    let safeUnit = current.unit || "";
-    let safeTime = current.recordedAt || current.time || "Earlier";
+    let safeName = current.name || "Entry";
+    let safeTime = current.recordedAt || "Earlier";
 
-    listHTML += "<tr>";
-    listHTML += "<td><strong>" + safeName + "</strong><span class='time-tag'>" + safeTime + "</span></td>";
-    listHTML += "<td>" + safeQty + " " + safeUnit + "</td>";
-    listHTML += "<td>" + formatPaymentBadge(current.method) + "</td>";
-    listHTML += "<td>" + current.amount.toLocaleString() + "</td>";
-    listHTML += "<td><button class='mini-btn bg-red' onclick='voidSale(" + i + ")'>Void</button></td>";
-    listHTML += "</tr>";
+    if (current.isAgentTx) {
+      let commLabel = current.commission ? ("Comm: " + current.commission.toLocaleString()) : "No Comm";
+      listHTML += "<tr>";
+      listHTML += "<td><strong>" + safeName + "</strong><span class='time-tag'>" + safeTime + "</span></td>";
+      listHTML += "<td>" + current.txType + "</td>";
+      listHTML += "<td>" + formatPaymentBadge(current.network) + "<br><small>" + commLabel + "</small></td>";
+      listHTML += "<td>" + current.amount.toLocaleString() + "</td>";
+      listHTML += "<td><button class='mini-btn bg-red' onclick='voidSale(" + i + ")'>Void</button></td>";
+      listHTML += "</tr>";
+    } else {
+      let safeQty = current.qty || 1;
+      let safeUnit = current.unit || "";
+      let staffTag = (current.staffName && current.staffName !== "") ? (" • Staff: " + current.staffName) : "";
+      listHTML += "<tr>";
+      listHTML += "<td><strong>" + safeName + "</strong><span class='time-tag'>" + safeTime + staffTag + "</span></td>";
+      listHTML += "<td>" + safeQty + " " + safeUnit + "</td>";
+      listHTML += "<td>" + formatPaymentBadge(current.method) + "</td>";
+      listHTML += "<td>" + current.amount.toLocaleString() + "</td>";
+      listHTML += "<td><button class='mini-btn bg-red' onclick='voidSale(" + i + ")'>Void</button></td>";
+      listHTML += "</tr>";
+    }
   }
 
   document.getElementById("cashTotal").innerText = drawerCashExpected.toLocaleString();
@@ -802,12 +1001,23 @@ function updateSalesScreen() {
   document.getElementById("grandTotal").innerText = allSalesTotal.toLocaleString();
   document.getElementById("expectedShelfSales").innerText = totalExpectedStockSales.toLocaleString();
 
+  document.getElementById("agentCashHand").innerText = drawerCashExpected.toLocaleString();
+  document.getElementById("agentMtnFloat").innerText = (agentBalances.mtn || 0).toLocaleString();
+  document.getElementById("agentAirtelFloat").innerText = (agentBalances.airtel || 0).toLocaleString();
+  document.getElementById("agentBankFloat").innerText = (agentBalances.bank || 0).toLocaleString();
+  document.getElementById("agentDepositsTotal").innerText = agentDepositsTotal.toLocaleString();
+  document.getElementById("agentWithdrawsTotal").innerText = agentWithdrawsTotal.toLocaleString();
+
   if (showProfit) {
     document.getElementById("netProfitDisplay").innerText = trueNetProfit.toLocaleString() + " UGX";
     document.getElementById("netProfitDisplay").className = "profit-text";
+    document.getElementById("agentNetCommission").innerText = trueNetProfit.toLocaleString() + " UGX";
+    document.getElementById("agentNetCommission").className = "profit-text";
   } else {
     document.getElementById("netProfitDisplay").innerText = "*** Locked (PIN) ***";
     document.getElementById("netProfitDisplay").className = "";
+    document.getElementById("agentNetCommission").innerText = "*** Locked (PIN) ***";
+    document.getElementById("agentNetCommission").className = "";
   }
 
   document.getElementById("salesList").innerHTML = listHTML;
@@ -937,6 +1147,7 @@ function deleteStock(index) {
     updateSalesScreen();
   }
 }
+
 function refreshClassDropdown() {
   let filterSelect = document.getElementById("filterClass");
   let currentSelection = filterSelect.value;
@@ -1139,8 +1350,8 @@ function payDebt(index) {
   let paidAmt = parseInt(prompt("Enter amount paid by " + d.customer + " (Owed: " + d.amount.toLocaleString() + " UGX):"));
   if (!isNaN(paidAmt) && paidAmt > 0) {
     sales.unshift({
-      name: "Mabanja Paid: " + d.customer,
-      category: "Mabanja Recovery",
+      name: "Credit Paid: " + d.customer,
+      category: "Credit Recovery",
       unit: "",
       qty: 1,
       stockIdx: -1,
@@ -1209,33 +1420,83 @@ function updateReportsScreen() {
   document.getElementById("expenseTotal").innerText = expensesGrandTotal.toLocaleString();
   document.getElementById("repExpenseLogBody").innerHTML = repExpLogHtml !== "" ? repExpLogHtml : "<tr><td colspan='3' style='border:1px solid #000000; padding:4px;'>No expenses logged today.</td></tr>";
 
-  let netSalesAfterExpenses = allSalesTotal - expensesGrandTotal;
   document.getElementById("repOpeningTime").innerText = dayOpeningStamp;
   document.getElementById("reportDateLabel").innerText = getCurrentDateTime();
-  document.getElementById("repNetSalesFirst").innerText = netSalesAfterExpenses.toLocaleString();
-  document.getElementById("repTotalSales").innerText = allSalesTotal.toLocaleString();
-  document.getElementById("repCashSales").innerText = cashSalesTotal.toLocaleString();
-  document.getElementById("repMtnSales").innerText = mtnSalesTotal.toLocaleString();
-  document.getElementById("repAirtelSales").innerText = airtelSalesTotal.toLocaleString();
-  document.getElementById("repCardSales").innerText = cardSalesTotal.toLocaleString();
   document.getElementById("repExpenses").innerText = expensesGrandTotal.toLocaleString();
-  document.getElementById("repDrawerCash").innerText = drawerCashExpected.toLocaleString();
-  document.getElementById("repShelfSales").innerText = totalExpectedStockSales.toLocaleString();
-  document.getElementById("repMabanja").innerText = totalMabanjaOwed.toLocaleString();
 
-  if (showProfit) {
-    document.getElementById("repNetProfit").innerText = trueNetProfit.toLocaleString() + " UGX";
+  let badgeText = "RETAIL SHOP LEDGER";
+  if (businessType === "HARDWARE") badgeText = "HARDWARE & AGRO-INPUT LEDGER";
+  if (businessType === "MOMO_AGENT") badgeText = "MOBILE MONEY & AGENT BANKING STATEMENT";
+  if (businessType === "WORKSHOP") badgeText = "WORKSHOP & PRODUCTION LEDGER";
+  if (businessType === "SERVICE") badgeText = "SALON, MENU & SERVICES LEDGER";
+  document.getElementById("repBusinessTypeBadge").innerText = badgeText;
+
+  let stdSummary = document.getElementById("repStandardSummary");
+  let agentSummary = document.getElementById("repAgentSummary");
+  let sec2Title = document.getElementById("repSec2Title");
+  let sec3Title = document.getElementById("repSec3Title");
+  let repShelfRow = document.getElementById("repShelfRow");
+
+  if (businessType === "MOMO_AGENT") {
+    stdSummary.classList.add("hidden");
+    agentSummary.classList.remove("hidden");
+    sec2Title.innerText = "2. TRANSACTIONS BY NETWORK & TYPE:";
+    sec3Title.innerText = "3. TOP CUSTOMERS / TRANSACTIONS:";
+
+    let netComm = agentGrossCommission - expensesGrandTotal;
+    let totalCapital = drawerCashExpected + (agentBalances.mtn || 0) + (agentBalances.airtel || 0) + (agentBalances.bank || 0);
+
+    document.getElementById("repAgentNetComm").innerText = netComm.toLocaleString();
+    document.getElementById("repAgentGrossComm").innerText = agentGrossCommission.toLocaleString();
+    document.getElementById("repAgentDeposits").innerText = agentDepositsTotal.toLocaleString();
+    document.getElementById("repAgentWithdraws").innerText = agentWithdrawsTotal.toLocaleString();
+    document.getElementById("repAgentClosingCash").innerText = drawerCashExpected.toLocaleString();
+    document.getElementById("repAgentClosingMtn").innerText = (agentBalances.mtn || 0).toLocaleString();
+    document.getElementById("repAgentClosingAirtel").innerText = (agentBalances.airtel || 0).toLocaleString();
+    document.getElementById("repAgentClosingBank").innerText = (agentBalances.bank || 0).toLocaleString();
+    document.getElementById("repAgentTotalCapital").innerText = totalCapital.toLocaleString();
   } else {
-    document.getElementById("repNetProfit").innerText = "*** Locked ***";
+    stdSummary.classList.remove("hidden");
+    agentSummary.classList.add("hidden");
+
+    if (businessType === "SERVICE") {
+      sec2Title.innerText = "2. REVENUE BY STAFF / ATTENDANT:";
+      sec3Title.innerText = "3. MOST POPULAR SERVICES / MENU ITEMS:";
+      repShelfRow.classList.add("hidden");
+    } else {
+      sec2Title.innerText = "2. ITEMS SOLD BY CATEGORY:";
+      sec3Title.innerText = "3. BEST-SELLING ITEMS OF THE DAY:";
+      repShelfRow.classList.remove("hidden");
+    }
+
+    let netSalesAfterExpenses = allSalesTotal - expensesGrandTotal;
+    document.getElementById("repNetSalesFirst").innerText = netSalesAfterExpenses.toLocaleString();
+    document.getElementById("repTotalSales").innerText = allSalesTotal.toLocaleString();
+    document.getElementById("repCashSales").innerText = cashSalesTotal.toLocaleString();
+    document.getElementById("repMtnSales").innerText = mtnSalesTotal.toLocaleString();
+    document.getElementById("repAirtelSales").innerText = airtelSalesTotal.toLocaleString();
+    document.getElementById("repCardSales").innerText = cardSalesTotal.toLocaleString();
+    document.getElementById("repDrawerCash").innerText = drawerCashExpected.toLocaleString();
+    document.getElementById("repShelfSales").innerText = totalExpectedStockSales.toLocaleString();
+    document.getElementById("repMabanja").innerText = totalMabanjaOwed.toLocaleString();
+
+    if (showProfit) {
+      document.getElementById("repNetProfit").innerText = trueNetProfit.toLocaleString() + " UGX";
+    } else {
+      document.getElementById("repNetProfit").innerText = "*** Locked ***";
+    }
   }
 
-  let catTotals = {};
+  let groupTotals = {};
   let itemTotals = {};
   for (let j = 0; j < sales.length; j++) {
     let s = sales[j];
-    let catName = s.category || "General";
-    let prodTitle = s.name || "Quick Sale";
-    catTotals[catName] = (catTotals[catName] || 0) + s.amount;
+    let groupKey = s.category || "General";
+    if (businessType === "SERVICE") {
+      groupKey = (s.staffName && s.staffName !== "") ? s.staffName : "Unassigned Staff";
+    }
+    let prodTitle = s.name || "Quick Entry";
+    groupTotals[groupKey] = (groupTotals[groupKey] || 0) + s.amount;
     if (!itemTotals[prodTitle]) {
       itemTotals[prodTitle] = { qty: 0, amount: 0, unit: s.unit || "" };
     }
@@ -1244,10 +1505,10 @@ function updateReportsScreen() {
   }
 
   let catLines = [];
-  for (let cKey in catTotals) {
-    catLines.push("• <strong>" + cKey + ":</strong> " + catTotals[cKey].toLocaleString() + " UGX");
+  for (let cKey in groupTotals) {
+    catLines.push("• <strong>" + cKey + ":</strong> " + groupTotals[cKey].toLocaleString() + " UGX");
   }
-  document.getElementById("repCategoryBreakdown").innerHTML = catLines.length > 0 ? catLines.join("<br>") : "No sales recorded yet.";
+  document.getElementById("repCategoryBreakdown").innerHTML = catLines.length > 0 ? catLines.join("<br>") : "No records yet.";
 
   let sortedItems = [];
   for (let iKey in itemTotals) {
@@ -1269,7 +1530,7 @@ function updateReportsScreen() {
     let it = sortedItems[b];
     bestLines.push((b + 1) + ". " + it.name + " (" + it.qty + " " + it.unit + " — " + it.amount.toLocaleString() + " UGX)");
   }
-  document.getElementById("repBestSellers").innerHTML = bestLines.length > 0 ? bestLines.join("<br>") : "No sales recorded yet.";
+  document.getElementById("repBestSellers").innerHTML = bestLines.length > 0 ? bestLines.join("<br>") : "No records yet.";
 }
 function printClosingReport() {
   window.print();
@@ -1279,7 +1540,8 @@ function openMonthlyReport() {
   calculateTotals();
   let now = new Date();
   let currentMonthLabel = now.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-  let monthRevenue = allSalesTotal;
+  let todayRev = businessType === "MOMO_AGENT" ? agentGrossCommission : allSalesTotal;
+  let monthRevenue = todayRev;
   let monthExpenses = expensesGrandTotal;
   let daysCounted = (sales.length > 0 || expenses.length > 0) ? 1 : 0;
   let historyHtml = "";
@@ -1293,10 +1555,11 @@ function openMonthlyReport() {
   }
 
   let monthNet = monthRevenue - monthExpenses;
+  let revLabel = businessType === "MOMO_AGENT" ? "Monthly Gross Commission:" : "Monthly Total Revenue:";
   document.getElementById("monthlyReportTitle").innerText = "Full Month Report — " + currentMonthLabel;
   let summaryHtml = "<p><strong>Days Recorded:</strong> " + daysCounted + " days</p>";
-  summaryHtml += "<p><strong>Monthly Net Sales:</strong> " + monthNet.toLocaleString() + " UGX</p>";
-  summaryHtml += "<p><strong>Monthly Total Revenue:</strong> " + monthRevenue.toLocaleString() + " UGX</p>";
+  summaryHtml += "<p><strong>Monthly Net Income:</strong> " + monthNet.toLocaleString() + " UGX</p>";
+  summaryHtml += "<p><strong>" + revLabel + "</strong> " + monthRevenue.toLocaleString() + " UGX</p>";
   summaryHtml += "<p><strong>Monthly Total Expenses:</strong> - " + monthExpenses.toLocaleString() + " UGX</p>";
   summaryHtml += "<hr style='border:0; border-top:1px solid #000000; margin:8px 0;'>";
   summaryHtml += "<strong>Daily Breakdown:</strong>" + (historyHtml !== "" ? historyHtml : "<p>Today is the first active day this month.</p>");
@@ -1317,14 +1580,20 @@ function closeDay() {
   let enteredPin = prompt("Enter Owner PIN to archive today's report and start a new day:");
   if (enteredPin === ownerPin) {
     calculateTotals();
+    let dayRev = businessType === "MOMO_AGENT" ? agentGrossCommission : allSalesTotal;
     monthlyArchive.unshift({
       dateLabel: dayOpeningStamp + " to " + getCurrentDateTime(),
-      totalSales: allSalesTotal,
+      totalSales: dayRev,
       totalExpenses: expensesGrandTotal,
-      netSales: allSalesTotal - expensesGrandTotal,
+      netSales: dayRev - expensesGrandTotal,
       salesList: sales
     });
     localStorage.setItem("shopMonthlyArchive", JSON.stringify(monthlyArchive));
+
+    if (businessType === "MOMO_AGENT") {
+      agentBalances.cash = drawerCashExpected;
+      localStorage.setItem("shopAgentBalances", JSON.stringify(agentBalances));
+    }
 
     sales = [];
     expenses = [];
@@ -1357,23 +1626,44 @@ function formatUgandaWhatsAppNumber(rawPhone) {
 function sendWhatsAppReport() {
   calculateTotals();
   let waPhone = formatUgandaWhatsAppNumber(ownerPhone);
-  let textLines = [
-    "*" + businessName + " — CLOSING REPORT*",
-    "Opened: " + dayOpeningStamp,
-    "Closed: " + getCurrentDateTime(),
-    "------------------------",
-    "*Net Sales: " + (allSalesTotal - expensesGrandTotal).toLocaleString() + " UGX*",
-    "Total Revenue: " + allSalesTotal.toLocaleString() + " UGX",
-    "• Cash: " + cashSalesTotal.toLocaleString() + " UGX",
-    "• MTN MoMo: " + mtnSalesTotal.toLocaleString() + " UGX",
-    "• Airtel Money: " + airtelSalesTotal.toLocaleString() + " UGX",
-    "• Card/Bank: " + cardSalesTotal.toLocaleString() + " UGX",
-    "Expenses Deducted: -" + expensesGrandTotal.toLocaleString() + " UGX",
-    "Expected Cash in Drawer: " + drawerCashExpected.toLocaleString() + " UGX",
-    "Unpaid Mabanja: " + totalMabanjaOwed.toLocaleString() + " UGX"
-  ];
+  let textLines = [];
+
+  if (businessType === "MOMO_AGENT") {
+    let totalCap = drawerCashExpected + (agentBalances.mtn || 0) + (agentBalances.airtel || 0) + (agentBalances.bank || 0);
+    textLines = [
+      "*" + businessName + " — AGENT CLOSING STATEMENT*",
+      "Opened: " + dayOpeningStamp,
+      "Closed: " + getCurrentDateTime(),
+      "------------------------",
+      "*Net Commission: " + (agentGrossCommission - expensesGrandTotal).toLocaleString() + " UGX*",
+      "Gross Commission: " + agentGrossCommission.toLocaleString() + " UGX",
+      "Total Deposits (Cash In): " + agentDepositsTotal.toLocaleString() + " UGX",
+      "Total Withdrawals (Cash Out): " + agentWithdrawsTotal.toLocaleString() + " UGX",
+      "Closing Cash in Hand: " + drawerCashExpected.toLocaleString() + " UGX",
+      "Closing MTN Float: " + (agentBalances.mtn || 0).toLocaleString() + " UGX",
+      "Closing Airtel Float: " + (agentBalances.airtel || 0).toLocaleString() + " UGX",
+      "Total Closing Capital: " + totalCap.toLocaleString() + " UGX"
+    ];
+  } else {
+    textLines = [
+      "*" + businessName + " — CLOSING REPORT*",
+      "Opened: " + dayOpeningStamp,
+      "Closed: " + getCurrentDateTime(),
+      "------------------------",
+      "*Net Sales: " + (allSalesTotal - expensesGrandTotal).toLocaleString() + " UGX*",
+      "Total Revenue: " + allSalesTotal.toLocaleString() + " UGX",
+      "• Cash: " + cashSalesTotal.toLocaleString() + " UGX",
+      "• MTN MoMo: " + mtnSalesTotal.toLocaleString() + " UGX",
+      "• Airtel Money: " + airtelSalesTotal.toLocaleString() + " UGX",
+      "• Card/Bank: " + cardSalesTotal.toLocaleString() + " UGX",
+      "Expenses Deducted: -" + expensesGrandTotal.toLocaleString() + " UGX",
+      "Expected Cash in Drawer: " + drawerCashExpected.toLocaleString() + " UGX",
+      "Unpaid Credit/Mabanja: " + totalMabanjaOwed.toLocaleString() + " UGX"
+    ];
+  }
+
   let encodedText = encodeURIComponent(textLines.join("\n"));
-    let waUrl = waPhone !== "" ? ("https://wa.me/" + waPhone + "?text=" + encodedText) : ("https://wa.me/?text=" + encodedText);
+  let waUrl = waPhone !== "" ? ("https://wa.me/" + waPhone + "?text=" + encodedText) : ("https://wa.me/?text=" + encodedText);
   window.open(waUrl, "_blank");
 }
 function downloadReportDocument() {
@@ -1381,8 +1671,7 @@ function downloadReportDocument() {
   let txt = businessName + " — Daily Closing Report\n";
   txt += "Opened: " + dayOpeningStamp + "\n";
   txt += "Closed: " + getCurrentDateTime() + "\n";
-  txt += "Net Sales: " + (allSalesTotal - expensesGrandTotal).toLocaleString() + " UGX\n";
-  txt += "Total Revenue: " + allSalesTotal.toLocaleString() + " UGX\n";
+  txt += "Net Income: " + trueNetProfit.toLocaleString() + " UGX\n";
   txt += "Cash Expenses: " + expensesGrandTotal.toLocaleString() + " UGX\n";
   txt += "Expected Cash in Drawer: " + drawerCashExpected.toLocaleString() + " UGX\n";
   let blob = new Blob([txt], { type: "text/plain" });
@@ -1412,6 +1701,7 @@ function saveOwnerSettings() {
   localStorage.setItem("shopOwnerPin", ownerPin);
   applyBusinessBranding();
   applyBusinessTypeUI();
+  updateSalesScreen();
   markDataChanged();
   alert("Owner settings and business type saved!");
 }
@@ -1427,6 +1717,7 @@ function logoutShopAccount() {
     localStorage.removeItem("shopStocks");
     localStorage.removeItem("shopExpenses");
     localStorage.removeItem("shopBatches");
+    localStorage.removeItem("shopAgentBalances");
     localStorage.removeItem("shopMonthlyArchive");
     location.reload();
   } else {
@@ -1435,7 +1726,7 @@ function logoutShopAccount() {
 }
 
 function contactSupportWhatsApp() {
-  let msg = encodeURIComponent("Hello DukaBook Support! I need help with my shop: " + (businessName || "New Shop") + " (" + (ownerPhone || "") + ")");
+  let msg = encodeURIComponent("Hello DukaBook Support! I need help with my business: " + (businessName || "New Business") + " (" + (ownerPhone || "") + ")");
   window.open("https://wa.me/256702671719?text=" + msg, "_blank");
 }
 
@@ -1449,7 +1740,7 @@ function toggleSupportFaq() {
 }
 
 function downloadBackup() {
-  let dataStr = JSON.stringify({ ownerName: ownerName, businessName: businessName, businessType: businessType, ownerPhone: ownerPhone, sales: sales, debts: debts, stocks: stocks, expenses: expenses, batches: batches, monthlyArchive: monthlyArchive });
+  let dataStr = JSON.stringify({ ownerName: ownerName, businessName: businessName, businessType: businessType, ownerPhone: ownerPhone, sales: sales, debts: debts, stocks: stocks, expenses: expenses, batches: batches, agentBalances: agentBalances, monthlyArchive: monthlyArchive });
   let blob = new Blob([dataStr], { type: "application/json" });
   let link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
@@ -1468,12 +1759,14 @@ function restoreBackup(event) {
       stocks = data.stocks || [];
       expenses = data.expenses || [];
       batches = data.batches || [];
+      agentBalances = data.agentBalances || { cash: 0, mtn: 0, airtel: 0, bank: 0 };
       monthlyArchive = data.monthlyArchive || [];
       localStorage.setItem("shopSales", JSON.stringify(sales));
       localStorage.setItem("shopDebts", JSON.stringify(debts));
       localStorage.setItem("shopStocks", JSON.stringify(stocks));
       localStorage.setItem("shopExpenses", JSON.stringify(expenses));
       localStorage.setItem("shopBatches", JSON.stringify(batches));
+      localStorage.setItem("shopAgentBalances", JSON.stringify(agentBalances));
       localStorage.setItem("shopMonthlyArchive", JSON.stringify(monthlyArchive));
       location.reload();
     };
@@ -1500,6 +1793,7 @@ function restoreFromCloud() {
                 stocks = parsed.stocks || [];
                 expenses = parsed.expenses || [];
                 batches = parsed.batches || [];
+                agentBalances = parsed.agentBalances || { cash: 0, mtn: 0, airtel: 0, bank: 0 };
                 monthlyArchive = parsed.monthlyArchive || [];
                 templates = parsed.templates || templates;
 
@@ -1512,10 +1806,11 @@ function restoreFromCloud() {
                 localStorage.setItem("shopStocks", JSON.stringify(stocks));
                 localStorage.setItem("shopExpenses", JSON.stringify(expenses));
                 localStorage.setItem("shopBatches", JSON.stringify(batches));
+                localStorage.setItem("shopAgentBalances", JSON.stringify(agentBalances));
                 localStorage.setItem("shopMonthlyArchive", JSON.stringify(monthlyArchive));
                 localStorage.setItem("shopBatchTemplates", JSON.stringify(templates));
 
-                alert("Welcome back, " + businessName + "! Your shop records have been restored.");
+                alert("Welcome back, " + businessName + "! Your records have been restored.");
                 location.reload();
               } else {
                 alert("No cloud backup found for that phone number.");
