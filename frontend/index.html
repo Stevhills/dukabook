@@ -63,14 +63,91 @@
       border-radius: 6px;
       cursor: pointer;
     }
+    .pay-grid {
+      display: table;
+      width: 100%;
+      table-layout: fixed;
+      margin: 6px 0 10px 0;
+    }
+    .pay-choice {
+      display: table-cell;
+      text-align: center;
+      vertical-align: middle;
+      padding: 8px 4px;
+      border: 2px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      background: #ffffff;
+    }
+    .pay-choice.pay-selected {
+      border-color: #1e3a8a;
+      background: #eff6ff;
+      box-shadow: 0 0 0 2px #93c5fd;
+    }
+    .pay-badge-mtn {
+      display: inline-block;
+      background: #facc15;
+      color: #1e293b;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 800;
+      font-size: 10px;
+    }
+    .pay-badge-airtel {
+      display: inline-block;
+      background: #dc2626;
+      color: #ffffff;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 800;
+      font-size: 10px;
+    }
+    .pay-badge-card {
+      display: inline-block;
+      background: #1d4ed8;
+      color: #ffffff;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 800;
+      font-size: 10px;
+    }
+    .pay-badge-cash {
+      display: inline-block;
+      background: #15803d;
+      color: #ffffff;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 800;
+      font-size: 10px;
+    }
     .item-thumb {
-      width: 46px;
-      height: 46px;
+      width: 48px;
+      height: 48px;
       object-fit: cover;
       border-radius: 6px;
       border: 1px solid #cbd5e1;
       vertical-align: middle;
       margin-right: 8px;
+    }
+    @media print {
+      body { background: #ffffff !important; color: #000000 !important; margin: 0; padding: 0; }
+      .notebook { box-shadow: none !important; border: none !important; max-width: 100% !important; padding: 0 !important; background: #ffffff !important; }
+      .header-bar, .nav-tabs, #stockAlertBox, #pageSales, #pageStock, #pageBatch, #pageDebt, .no-print, button, input, select, .form-section { display: none !important; }
+      #pageExpenses { display: block !important; }
+      #printableReportCard, #monthlyReportCard {
+        display: block !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        border: 2px solid #000000 !important;
+        box-shadow: none !important;
+        padding: 12px !important;
+      }
+      #monthlyReportCard.hidden { display: none !important; }
+      table { width: 100% !important; border-collapse: collapse !important; color: #000000 !important; }
+      th, td { border: 1px solid #000000 !important; padding: 6px !important; color: #000000 !important; background: #ffffff !important; }
+      hr { border-top: 1px solid #000000 !important; }
     }
   </style>
 </head>
@@ -89,8 +166,17 @@
   <div id="onboardingGate" class="welcome-gate hidden">
     <h2 id="lblWelcomeTitle">Welcome to DukaBook!</h2>
     <p id="lblWelcomeDesc" style="font-size:13px; color:#475569; text-align:center; margin-top:0;">
-      Register your shop once to unlock your offline & cloud business notebook.
+      Register your business once to unlock your tailored offline & cloud notebook.
     </p>
+
+    <label id="lblRegType">Select Your Business Type (Tailors Your App UI)</label>
+    <select id="regBusinessType">
+      <option value="RETAIL">Retail Shop / Duka / Mini-Supermarket</option>
+      <option value="HARDWARE">Hardware Store & Agro-Input Shop</option>
+      <option value="MOMO_AGENT">Mobile Money & Agent Banking Kiosk</option>
+      <option value="WORKSHOP">Workshop / Bakery / Bookbinding / Maker</option>
+      <option value="SERVICE">Salon / Restaurant / Barbershop / Services</option>
+    </select>
 
     <label id="lblRegName">Your Full Name</label>
     <input type="text" id="regOwnerName" placeholder="e.g. Sarah Namukasa">
@@ -145,7 +231,9 @@
 
       <div class="stat-card">
         <p><strong id="lblCashDrawer">Expected Cash in Drawer:</strong> <span id="cashTotal">0</span> UGX</p>
-        <p><strong id="lblMomoRec">MoMo / Airtel Received:</strong> <span id="momoTotal">0</span> UGX</p>
+        <p><strong>MTN MoMo Received:</strong> <span id="mtnTotal">0</span> UGX</p>
+        <p><strong>Airtel Money Received:</strong> <span id="airtelTotal">0</span> UGX</p>
+        <p><strong>Bank / Card Received:</strong> <span id="cardTotal">0</span> UGX</p>
         <p><strong id="lblTotalSales">Total Day Sales:</strong> <span id="grandTotal">0</span> UGX</p>
         <p><strong id="lblShelfSales">Expected Sales on Shelf:</strong> <span id="expectedShelfSales">0</span> UGX</p>
         <p><strong id="lblNetProfit">Owner Net Profit:</strong> <span id="netProfitDisplay">*** Locked (PIN) ***</span></p>
@@ -154,7 +242,7 @@
       <div class="form-section">
         <label id="lblPickStock">Pick Item from Stock (Auto-Deducts Quantity)</label>
         <select id="saleStockSelect" onchange="autoFillSaleItem()">
-          <option value="CUSTOM">-- Or Type Custom / Quick Item Below --</option>
+          <option value="CUSTOM">-- Or Type Item Name Below (Auto-Matches Stock) --</option>
         </select>
 
         <div id="saleItemPreviewBox" class="hidden" style="margin:8px 0; padding:8px; background:#eff6ff; border-radius:8px; border:1px solid #bfdbfe;">
@@ -162,11 +250,12 @@
           <strong id="saleItemPreviewText" style="color:#1e3a8a; font-size:13px;"></strong>
         </div>
 
-        <label id="lblItemName">Item Name</label>
-        <input type="text" id="itemName" placeholder="e.g. Sugar (kg) or Soap Bar">
+        <label id="lblItemName">Item Name (Typing auto-shows saved photo & price)</label>
+        <input type="text" id="itemName" list="saleStockSuggestions" oninput="matchTypedSaleItem()" placeholder="e.g. Sugar or White Star Soap">
+        <datalist id="saleStockSuggestions"></datalist>
 
         <label id="lblQtySold">Quantity or Portion Sold (e.g. 1, 0.5 Half, 0.25 Quarter)</label>
-        <div class="portion-row">
+        <div class="portion-row" id="portionButtonsRow">
           <button type="button" class="portion-btn" onclick="setQuickPortion(1)">1 Full</button>
           <button type="button" class="portion-btn" onclick="setQuickPortion(0.5)">1/2 Half (0.5)</button>
           <button type="button" class="portion-btn" onclick="setQuickPortion(0.25)">1/4 Quarter (0.25)</button>
@@ -181,10 +270,21 @@
         <input type="number" id="itemCost" placeholder="e.g. 4200">
 
         <label id="lblPayMethod">Payment Method</label>
-        <select id="payMethod">
-          <option value="CASH">Physical Cash</option>
-          <option value="MOMO">MTN MoMo / Airtel Money</option>
-        </select>
+        <input type="hidden" id="payMethod" value="CASH">
+        <div class="pay-grid">
+          <div id="payOptCASH" class="pay-choice pay-selected" onclick="selectPaymentMethod('CASH')">
+            <span class="pay-badge-cash">CASH</span><br>Physical Cash
+          </div>
+          <div id="payOptMTN" class="pay-choice" onclick="selectPaymentMethod('MTN')">
+            <span class="pay-badge-mtn">MTN MoMo</span><br>Mobile Money
+          </div>
+          <div id="payOptAIRTEL" class="pay-choice" onclick="selectPaymentMethod('AIRTEL')">
+            <span class="pay-badge-airtel">AIRTEL</span><br>Airtel Money
+          </div>
+          <div id="payOptCARD" class="pay-choice" onclick="selectPaymentMethod('CARD')">
+            <span class="pay-badge-card">CARD / BANK</span><br>POS / Transfer
+          </div>
+        </div>
 
         <button id="btnSaveSale" class="btn btn-green" onclick="recordSale()">Save Sale & Deduct Stock</button>
       </div>
@@ -219,27 +319,32 @@
       <div id="stockAddedConfirm" class="alert-ok hidden" style="background:#dcfce7; color:#166534; border:1px solid #86efac; font-weight:bold;"></div>
       <div class="form-section">
         <label id="lblBulkClass">Shop Class / Category</label>
-        <input type="text" id="bulkClass" list="classSuggestions" placeholder="Pick or type class (e.g. Food, Books)">
+        <input type="text" id="bulkClass" list="classSuggestions" placeholder="Pick or type class (e.g. Food, Hardware)">
         <datalist id="classSuggestions">
           <option value="Food & Dry Goods">
-          <option value="Stationery & Books">
-          <option value="Drinks & Dairy">
           <option value="Soap & Cleaning">
-          <option value="Airtime & General">
+          <option value="Drinks & Dairy">
+          <option value="Hardware & Building">
+          <option value="Stationery & Books">
+          <option value="Airtime & Mobile Money">
         </datalist>
 
-        <label id="lblBulkName">Item Name</label>
-        <input type="text" id="bulkName" placeholder="e.g. Sugar or Washing Soap">
+        <label id="lblBulkName">Item Name (Auto-detects existing items to prevent duplicates)</label>
+        <input type="text" id="bulkName" list="existingStockDatalist" oninput="checkExistingStockMatch()" placeholder="e.g. White Star Soap or Sugar">
+        <datalist id="existingStockDatalist"></datalist>
+        <div id="duplicateStockHint" class="hidden" style="margin:6px 0; padding:8px; background:#fef9c3; color:#854d0e; border:1px solid #fde047; border-radius:6px; font-size:12px;"></div>
 
         <label>Measurement Unit (for Bulk / Portions)</label>
         <select id="bulkUnit">
-          <option value="kg">Kilograms (kg) - e.g. Sack of Sugar/Posho</option>
+          <option value="kg">Kilograms (kg) - e.g. Sack of Sugar / Nails</option>
           <option value="Bar">Bars - e.g. Long Soap Bar cut into pieces</option>
-          <option value="Litre">Litres - e.g. Cooking Oil / Milk</option>
+          <option value="Litre">Litres - e.g. Cooking Oil / Paint / Milk</option>
+          <option value="Bag">Bags / Sacks - e.g. Cement / Posho</option>
+          <option value="Metre">Metres / Sheets - e.g. Wire / Iron Sheets</option>
           <option value="Piece">Pieces / Packets</option>
         </select>
 
-        <label id="lblBulkQty">Opening Quantity in Stock (e.g. 50 kg or 25 Bars)</label>
+        <label id="lblBulkQty">Quantity to Add in Stock (e.g. 50 kg or 25 Bars)</label>
         <input type="number" id="bulkQty" step="0.5" placeholder="e.g. 50">
 
         <label id="lblBulkCost">Buying Cost per 1 Full Unit (UGX)</label>
@@ -248,10 +353,10 @@
         <label id="lblBulkPrice">Selling Price per 1 Full Unit (UGX)</label>
         <input type="number" id="bulkPrice" placeholder="e.g. 4500">
 
-        <label>Take / Pick Item Photo (Optional - Helps Identify When Selling)</label>
+        <label>Take / Pick Item Photo (Optional - Auto-shows when selling)</label>
         <input type="file" id="bulkPhotoInput" accept="image/*" capture="environment">
 
-        <button id="btnAddStock" class="btn" onclick="addBulkItem()">+ Add Item to Stock</button>
+        <button id="btnAddStock" class="btn" onclick="addBulkItem()">+ Add / Update Item in Stock</button>
       </div>
 
       <div class="form-section">
@@ -387,60 +492,106 @@
         <span>Daily Closing Report & Printing</span>
       </div>
 
-      <div class="stat-card" id="printableReportCard">
+      <div class="stat-card" id="printableReportCard" style="background:#ffffff; color:#000000; border:2px solid #1e293b;">
+        <h3 style="margin:0 0 6px 0; text-align:center; text-transform:uppercase;" id="repShopHeader">DUKABOOK CLOSING REPORT</h3>
         <p><strong>Opening Date & Time:</strong> <span id="repOpeningTime">--</span></p>
         <p><strong>Closing Date & Time:</strong> <span id="reportDateLabel">--</span></p>
-        <hr style="border:0; border-top:1px solid #cbd5e1; margin:8px 0;">
-        <p><strong>Net Sales (After Expenses):</strong> <span id="repNetSalesFirst">0</span> UGX</p>
+        <hr style="border:0; border-top:1px solid #000000; margin:8px 0;">
+
+        <p style="font-size:15px;"><strong>1. NET SALES (After Expenses): <span id="repNetSalesFirst">0</span> UGX</strong></p>
         <p><strong>Total Revenue (Gross Day Sales):</strong> <span id="repTotalSales">0</span> UGX</p>
-        <p><strong>Physical Cash Sales:</strong> <span id="repCashSales">0</span> UGX</p>
-        <p><strong>MoMo / Airtel Sales:</strong> <span id="repMomoSales">0</span> UGX</p>
-        <p><strong>Cash Expenses Deducted:</strong> - <span id="repExpenses">0</span> UGX</p>
+        <p>• Physical Cash Sales: <span id="repCashSales">0</span> UGX</p>
+        <p>• MTN MoMo Sales: <span id="repMtnSales">0</span> UGX</p>
+        <p>• Airtel Money Sales: <span id="repAirtelSales">0</span> UGX</p>
+        <p>• Bank / Card Sales: <span id="repCardSales">0</span> UGX</p>
         <p><strong>Expected Cash in Drawer:</strong> <span id="repDrawerCash">0</span> UGX</p>
         <p><strong>Expected Sales on Shelf:</strong> <span id="repShelfSales">0</span> UGX</p>
         <p><strong>Total Unpaid Mabanja:</strong> <span id="repMabanja">0</span> UGX</p>
         <p><strong>True Net Profit (Owner PIN):</strong> <span id="repNetProfit">*** Locked ***</span></p>
-        <hr style="border:0; border-top:1px solid #cbd5e1; margin:8px 0;">
-        <p style="margin-bottom:4px;"><strong>Items Sold by Category:</strong></p>
-        <div id="repCategoryBreakdown" style="font-size:12px; color:#334155; margin-bottom:8px;">No sales recorded yet.</div>
-        <p style="margin-bottom:4px;"><strong>Best-Selling Items of the Day:</strong></p>
-        <div id="repBestSellers" style="font-size:12px; color:#1e3a8a; font-weight:bold;">No sales recorded yet.</div>
+
+        <hr style="border:0; border-top:1px solid #000000; margin:8px 0;">
+        <p style="margin-bottom:4px;"><strong>2. ITEMS SOLD BY CATEGORY:</strong></p>
+        <div id="repCategoryBreakdown" style="font-size:12px; margin-bottom:8px;">No sales recorded yet.</div>
+
+        <hr style="border:0; border-top:1px solid #000000; margin:8px 0;">
+        <p style="margin-bottom:4px;"><strong>3. BEST-SELLING ITEMS OF THE DAY:</strong></p>
+        <div id="repBestSellers" style="font-size:12px; font-weight:bold; margin-bottom:8px;">No sales recorded yet.</div>
+
+        <hr style="border:0; border-top:1px solid #000000; margin:8px 0;">
+        <p style="margin-bottom:4px;"><strong>4. DAILY EXPENSES LOG (Total: -<span id="repExpenses">0</span> UGX):</strong></p>
+        <table style="width:100%; border-collapse:collapse; font-size:12px; margin-top:4px;">
+          <thead>
+            <tr>
+              <th style="border:1px solid #000000; padding:4px; text-align:left;">Time</th>
+              <th style="border:1px solid #000000; padding:4px; text-align:left;">Expense Description</th>
+              <th style="border:1px solid #000000; padding:4px; text-align:right;">Amount (UGX)</th>
+            </tr>
+          </thead>
+          <tbody id="repExpenseLogBody">
+            <tr><td colspan="3" style="border:1px solid #000000; padding:4px;">No expenses logged today.</td></tr>
+          </tbody>
+        </table>
       </div>
 
-      <button class="btn" onclick="printClosingReport()">Print Daily Report / Save as PDF</button>
-      <button class="btn btn-purple" onclick="openMonthlyReport()">View / Print Full Month Report</button>
-      <button class="btn btn-dark" onclick="downloadReportDocument()">Save Closing Report Document (.txt)</button>
-      <button class="btn btn-green" onclick="sendWhatsAppReport()">Send Closing Report to Owner WhatsApp</button>
-      <button class="btn btn-red" onclick="closeDay()">Archive & Start New Day (Owner PIN)</button>
+      <button class="btn no-print" onclick="printClosingReport()">Print Daily Report / Save as PDF</button>
+      <button class="btn btn-purple no-print" onclick="openMonthlyReport()">View / Print Full Month Report</button>
+      <button class="btn btn-dark no-print" onclick="downloadReportDocument()">Save Closing Report Document (.txt)</button>
+      <button class="btn btn-green no-print" onclick="sendWhatsAppReport()" style="background:#16a34a;">
+        <svg style="width:16px; height:16px; vertical-align:middle; margin-right:6px; fill:#ffffff;" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/></svg>
+        Send Closing Report to Owner WhatsApp
+      </button>
+      <button class="btn btn-red no-print" onclick="closeDay()">Archive & Start New Day (Owner PIN)</button>
 
-      <div id="monthlyReportCard" class="stat-card hidden" style="margin-top:14px; border:2px solid #5b21b6; background:#faf5ff;">
-        <h3 style="margin-top:0; color:#5b21b6;" id="monthlyReportTitle">Monthly Summary Report</h3>
+      <div id="monthlyReportCard" class="stat-card hidden" style="margin-top:14px; border:2px solid #000000; background:#ffffff; color:#000000;">
+        <h3 style="margin-top:0;" id="monthlyReportTitle">Monthly Summary Report</h3>
         <div id="monthlyReportBody" style="font-size:13px;"></div>
-        <button class="btn" onclick="printMonthlyReport()" style="margin-top:8px;">Print Monthly Report</button>
-        <button class="btn btn-red" onclick="closeMonthlyReport()" style="margin-top:6px;">Hide Monthly Report</button>
+        <button class="btn no-print" onclick="printMonthlyReport()" style="margin-top:8px;">Print Monthly Report</button>
+        <button class="btn btn-red no-print" onclick="closeMonthlyReport()" style="margin-top:6px;">Hide Monthly Report</button>
       </div>
-      <div class="form-section" style="margin-top:16px;">
-        <label style="margin-top:0;">Owner Profile, Security & WhatsApp Setup</label>
+      <div class="form-section no-print" style="margin-top:16px;">
+        <label style="margin-top:0;">Owner Profile, Business Type & Security</label>
+        <select id="settingsBusinessType">
+          <option value="RETAIL">Retail Shop / Duka / Mini-Supermarket</option>
+          <option value="HARDWARE">Hardware Store & Agro-Input Shop</option>
+          <option value="MOMO_AGENT">Mobile Money & Agent Banking Kiosk</option>
+          <option value="WORKSHOP">Workshop / Bakery / Bookbinding / Maker</option>
+          <option value="SERVICE">Salon / Restaurant / Barbershop / Services</option>
+        </select>
         <input type="text" id="ownerNameInput" placeholder="Owner Full Name">
         <input type="text" id="shopNameInput" placeholder="Shop / Business Name">
-        <input type="text" id="ownerPhoneInput" placeholder="Owner Phone / WhatsApp (e.g. 256772123456)">
+        <input type="text" id="ownerPhoneInput" placeholder="Owner Phone / WhatsApp (e.g. 0772123456)">
         <input type="password" id="newPinInput" maxlength="4" placeholder="New 4-Digit Owner PIN (Default: 1234)">
         <button class="btn btn-dark" onclick="saveOwnerSettings()">Save Owner Settings</button>
       </div>
 
-      <div class="form-section">
-        <label style="margin-top:0;">Cloud & Manual Backup</label>
+      <div class="form-section no-print">
+        <label style="margin-top:0;">Cloud Backup, Restore & Account Switch</label>
         <button class="btn btn-green" onclick="triggerCloudBackup(true)">Sync Cloud Backup Now</button>
         <button class="btn btn-purple" onclick="restoreFromCloud()">Restore Shop Data from Cloud</button>
         <button class="btn btn-dark" onclick="downloadBackup()">Export Backup File (.json)</button>
         <label style="font-weight:normal; font-size:12px; margin-top:8px;">Restore from saved backup file:</label>
         <input type="file" id="restoreFileInput" accept=".json" onchange="restoreBackup(event)">
+        <button class="btn btn-red" onclick="logoutShopAccount()" style="margin-top:10px;">Log Out / Switch Shop Account (PIN)</button>
+      </div>
+
+      <div class="form-section no-print" style="border-left:4px solid #1e3a8a; background:#f8fafc;">
+        <label style="margin-top:0; color:#1e3a8a;">DukaBook Support Center & Help</label>
+        <p style="font-size:12px; color:#334155; margin:4px 0 10px 0;">
+          Need help setting up your shop, recovering your PIN, or training your staff? Reach DukaBook Support anytime:
+        </p>
+        <button class="btn btn-green" onclick="contactSupportWhatsApp()" style="background:#16a34a;">Chat with DukaBook Support on WhatsApp</button>
+        <button class="btn btn-dark" onclick="toggleSupportFaq()">View Quick User Guide & FAQ</button>
+        <div id="supportFaqBox" class="hidden" style="margin-top:10px; font-size:12px; color:#1e293b; background:#ffffff; padding:10px; border-radius:6px; border:1px solid #cbd5e1;">
+          <p style="margin:0 0 6px 0;"><strong>1. How do I sell half or quarter portions?</strong><br>Pick your item in Sales, then tap <strong>1/2 Half (0.5)</strong> or <strong>1/4 Quarter (0.25)</strong>—DukaBook calculates the price and deducts the exact fraction automatically.</p>
+          <p style="margin:0 0 6px 0;"><strong>2. Does my data stay safe without internet?</strong><br>Yes! Everything saves directly on your phone first and uploads to the cloud automatically whenever data turns back on.</p>
+          <p style="margin:0;"><strong>3. What if I lose my phone?</strong><br>Install DukaBook on your new phone, tap <strong>Already Registered? Restore from Cloud</strong>, and enter your registered phone number.</p>
+        </div>
       </div>
     </div>
   </div>
 </div>
 
-<div id="adminModalBox" class="form-section hidden" style="margin: 16px; border: 2px solid #1e3a8a; background: #f8fafc;">
+<div id="adminModalBox" class="form-section hidden no-print" style="margin: 16px; border: 2px solid #1e3a8a; background: #f8fafc;">
   <h3 style="margin-top:0; color:#1e3a8a;">DukaBook Owner Admin Monitor</h3>
   <p><strong>Total Registered Shops:</strong> <span id="adminTotalShops">0</span></p>
   <table>
