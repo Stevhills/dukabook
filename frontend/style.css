@@ -80,7 +80,21 @@ body {
   font-weight: 700;
   margin-bottom: 12px;
 }
+.nav-tabs {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+  margin-bottom: 14px;
+}
 .nav-btn {
+  display: table-cell;
+  text-align: center;
+  vertical-align: middle;
+  padding: 8px 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  border-radius: 10px 10px 0 0;
   background: #e2e8f0;
   color: #334155;
   border: 1px solid #cbd5e1;
@@ -90,6 +104,32 @@ body {
   background: #1e3a8a;
   color: #ffffff;
   border-color: #1e3a8a;
+}
+.nav-icon {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  display: block;
+  margin: 0 auto 3px auto;
+}
+.title-icon {
+  width: 20px;
+  height: 20px;
+  stroke: #1e3a8a;
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.brand-logo {
+  mix-blend-mode: multiply;
+  display: inline-block;
 }
 .page-title {
   font-size: 16px;
@@ -151,6 +191,89 @@ input, select {
   cursor: pointer;
 }
 .bg-red { background: #dc2626; }
+.portion-row {
+  margin: 6px 0 10px 0;
+}
+.portion-btn {
+  display: inline-block;
+  padding: 6px 10px;
+  margin: 2px 4px 2px 0;
+  font-size: 12px;
+  font-weight: 700;
+  background: #e0e7ff;
+  color: #1e3a8a;
+  border: 1px solid #93c5fd;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.pay-grid {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+  margin: 6px 0 10px 0;
+}
+.pay-choice {
+  display: table-cell;
+  text-align: center;
+  vertical-align: middle;
+  padding: 8px 4px;
+  border: 2px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  background: #ffffff;
+}
+.pay-choice.pay-selected {
+  border-color: #1e3a8a;
+  background: #eff6ff;
+  box-shadow: 0 0 0 2px #93c5fd;
+}
+.pay-badge-mtn {
+  display: inline-block;
+  background: #facc15;
+  color: #1e293b;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 800;
+  font-size: 10px;
+}
+.pay-badge-airtel {
+  display: inline-block;
+  background: #dc2626;
+  color: #ffffff;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 800;
+  font-size: 10px;
+}
+.pay-badge-card {
+  display: inline-block;
+  background: #1d4ed8;
+  color: #ffffff;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 800;
+  font-size: 10px;
+}
+.pay-badge-cash {
+  display: inline-block;
+  background: #15803d;
+  color: #ffffff;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 800;
+  font-size: 10px;
+}
+.item-thumb {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  vertical-align: middle;
+  margin-right: 8px;
+}
 table {
   width: 100%;
   border-collapse: collapse;
@@ -203,4 +326,22 @@ th {
 .step-current { background: #ddd6fe; color: #5b21b6; }
 .hidden {
   display: none !important;
+}
+@media print {
+  body { background: #ffffff !important; color: #000000 !important; margin: 0; padding: 0; }
+  .notebook { box-shadow: none !important; border: none !important; max-width: 100% !important; padding: 0 !important; background: #ffffff !important; }
+  .header-bar, .nav-tabs, #stockAlertBox, #pageSales, #pageStock, #pageBatch, #pageDebt, .no-print, button, input, select, .form-section { display: none !important; }
+  #pageExpenses { display: block !important; }
+  #printableReportCard, #monthlyReportCard {
+    display: block !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 2px solid #000000 !important;
+    box-shadow: none !important;
+    padding: 12px !important;
+  }
+  #monthlyReportCard.hidden { display: none !important; }
+  table { width: 100% !important; border-collapse: collapse !important; color: #000000 !important; }
+  th, td { border: 1px solid #000000 !important; padding: 6px !important; color: #000000 !important; background: #ffffff !important; }
+  hr { border-top: 1px solid #000000 !important; }
 }

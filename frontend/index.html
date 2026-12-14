@@ -1,121 +1,14 @@
-<style>
-.title-icon {
-      width: 20px;
-      height: 20px;
-      stroke: #1e3a8a;
-      fill: none;
-      stroke-width: 2.2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      vertical-align: middle;
-      margin-right: 6px;
-    }
-    .brand-logo {
-      mix-blend-mode: multiply;
-      display: inline-block;
-    }
-    .portion-row {
-      margin: 6px 0 10px 0;
-    }
-    .portion-btn {
-      display: inline-block;
-      padding: 6px 10px;
-      margin: 2px 4px 2px 0;
-      font-size: 12px;
-      font-weight: 700;
-      background: #e0e7ff;
-      color: #1e3a8a;
-      border: 1px solid #93c5fd;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-    .pay-grid {
-      display: table;
-      width: 100%;
-      table-layout: fixed;
-      margin: 6px 0 10px 0;
-    }
-    .pay-choice {
-      display: table-cell;
-      text-align: center;
-      vertical-align: middle;
-      padding: 8px 4px;
-      border: 2px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      background: #ffffff;
-    }
-    .pay-choice.pay-selected {
-      border-color: #1e3a8a;
-      background: #eff6ff;
-      box-shadow: 0 0 0 2px #93c5fd;
-    }
-    .pay-badge-mtn {
-      display: inline-block;
-      background: #facc15;
-      color: #1e293b;
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-weight: 800;
-      font-size: 10px;
-    }
-    .pay-badge-airtel {
-      display: inline-block;
-      background: #dc2626;
-      color: #ffffff;
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-weight: 800;
-      font-size: 10px;
-    }
-    .pay-badge-card {
-      display: inline-block;
-      background: #1d4ed8;
-      color: #ffffff;
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-weight: 800;
-      font-size: 10px;
-    }
-    .pay-badge-cash {
-      display: inline-block;
-      background: #15803d;
-      color: #ffffff;
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-weight: 800;
-      font-size: 10px;
-    }
-    .item-thumb {
-      width: 48px;
-      height: 48px;
-      object-fit: cover;
-      border-radius: 6px;
-      border: 1px solid #cbd5e1;
-      vertical-align: middle;
-      margin-right: 8px;
-    }
-    @media print {
-      body { background: #ffffff !important; color: #000000 !important; margin: 0; padding: 0; }
-      .notebook { box-shadow: none !important; border: none !important; max-width: 100% !important; padding: 0 !important; background: #ffffff !important; }
-      .header-bar, .nav-tabs, #stockAlertBox, #pageSales, #pageStock, #pageBatch, #pageDebt, .no-print, button, input, select, .form-section { display: none !important; }
-      #pageExpenses { display: block !important; }
-      #printableReportCard, #monthlyReportCard {
-        display: block !important;
-        background: #ffffff !important;
-        color: #000000 !important;
-        border: 2px solid #000000 !important;
-        box-shadow: none !important;
-        padding: 12px !important;
-      }
-      #monthlyReportCard.hidden { display: none !important; }
-      table { width: 100% !important; border-collapse: collapse !important; color: #000000 !important; }
-      th, td { border: 1px solid #000000 !important; padding: 6px !important; color: #000000 !important; background: #ffffff !important; }
-      hr { border-top: 1px solid #000000 !important; }
-    }
-  </style>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1e3a8a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="apple-touch-icon" href="logo.png">
+  <title>DukaBook — Opportunity Systems</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
@@ -128,136 +21,7 @@
       <button id="langToggleBtn" class="lang-btn" onclick="toggleLanguage()">Luganda</button>
     </div>
   </div>
-    <style>
-    .title-icon {
-      width: 20px;
-      height: 20px;
-      stroke: #1e3a8a;
-      fill: none;
-      stroke-width: 2.2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      vertical-align: middle;
-      margin-right: 6px;
-    }
-    .brand-logo {
-      mix-blend-mode: multiply;
-      display: inline-block;
-    }
-    .portion-row {
-      margin: 6px 0 10px 0;
-    }
-    .portion-btn {
-      display: inline-block;
-      padding: 6px 10px;
-      margin: 2px 4px 2px 0;
-      font-size: 12px;
-      font-weight: 700;
-      background: #e0e7ff;
-      color: #1e3a8a;
-      border: 1px solid #93c5fd;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-    .pay-grid {
-      display: table;
-      width: 100%;
-      table-layout: fixed;
-      margin: 6px 0 10px 0;
-    }
-    .pay-choice {
-      display: table-cell;
-      text-align: center;
-      vertical-align: middle;
-      padding: 8px 4px;
-      border: 2px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      background: #ffffff;
-    }
-    .pay-choice.pay-selected {
-      border-color: #1e3a8a;
-      background: #eff6ff;
-      box-shadow: 0 0 0 2px #93c5fd;
-    }
-    .pay-badge-mtn {
-      display: inline-block;
-      background: #facc15;
-      color: #1e293b;
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-weight: 800;
-      font-size: 10px;
-    }
-    .pay-badge-airtel {
-      display: inline-block;
-      background: #dc2626;
-      color: #ffffff;
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-weight: 800;
-      font-size: 10px;
-    }
-    .pay-badge-card {
-      display: inline-block;
-      background: #1d4ed8;
-      color: #ffffff;
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-weight: 800;
-      font-size: 10px;
-    }
-    .pay-badge-cash {
-      display: inline-block;
-      background: #15803d;
-      color: #ffffff;
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-weight: 800;
-      font-size: 10px;
-    }
-    .item-thumb {
-      width: 48px;
-      height: 48px;
-      object-fit: cover;
-      border-radius: 6px;
-      border: 1px solid #cbd5e1;
-      vertical-align: middle;
-      margin-right: 8px;
-    }
-    @media print {
-      body { background: #ffffff !important; color: #000000 !important; margin: 0; padding: 0; }
-      .notebook { box-shadow: none !important; border: none !important; max-width: 100% !important; padding: 0 !important; background: #ffffff !important; }
-      .header-bar, .nav-tabs, #stockAlertBox, #pageSales, #pageStock, #pageBatch, #pageDebt, .no-print, button, input, select, .form-section { display: none !important; }
-      #pageExpenses { display: block !important; }
-      #printableReportCard, #monthlyReportCard {
-        display: block !important;
-        background: #ffffff !important;
-        color: #000000 !important;
-        border: 2px solid #000000 !important;
-        box-shadow: none !important;
-        padding: 12px !important;
-      }
-      #monthlyReportCard.hidden { display: none !important; }
-      table { width: 100% !important; border-collapse: collapse !important; color: #000000 !important; }
-      th, td { border: 1px solid #000000 !important; padding: 6px !important; color: #000000 !important; background: #ffffff !important; }
-      hr { border-top: 1px solid #000000 !important; }
-    }
-  </style>
-</head>
-<body>
 
-<div class="notebook">
-  <div class="header-bar">
-    <h1 id="appHeaderTitle">DukaBook Co-Manager</h1>
-    <div id="liveDateTime" class="live-clock" onclick="openAdminView()" style="cursor:pointer;">Loading date & time...</div>
-    <div class="top-controls">
-      <span id="syncStatusBadge" class="sync-pill">Saved on Phone</span>
-      <button id="langToggleBtn" class="lang-btn" onclick="toggleLanguage()">Luganda</button>
-    </div>
-  </div>
   <!-- MANDATORY REGISTRATION SCREEN (FIRST TIME ONLY) -->
   <div id="onboardingGate" class="welcome-gate hidden">
     <div style="text-align:center; margin-bottom:10px;">
@@ -325,14 +89,14 @@
         <span id="navTxtExpenses">Expenses</span>
       </button>
     </div>
-    <!-- PAGE 1: DAILY LEDGER (ADAPTS TO BUSINESS TYPE) -->
+
+    <!-- PAGE 1: DAILY LEDGER -->
     <div id="pageSales">
       <div class="page-title">
         <svg class="title-icon" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
         <span id="titlePageSales">Daily Sales & Cash Drawer</span>
       </div>
 
-      <!-- STANDARD RETAIL / HARDWARE / SERVICE STATS -->
       <div id="standardSalesStats" class="stat-card">
         <p><strong id="lblCashDrawer">Expected Cash in Drawer:</strong> <span id="cashTotal">0</span> UGX</p>
         <p><strong>MTN MoMo Received:</strong> <span id="mtnTotal">0</span> UGX</p>
@@ -343,7 +107,6 @@
         <p><strong id="lblNetProfit">Owner Net Profit:</strong> <span id="netProfitDisplay">*** Locked (PIN) ***</span></p>
       </div>
 
-      <!-- MOBILE MONEY & AGENT BANKING STATS -->
       <div id="momoAgentStats" class="stat-card hidden" style="border-left:4px solid #eab308;">
         <p><strong>Physical Cash in Hand:</strong> <span id="agentCashHand">0</span> UGX</p>
         <p><strong>MTN MoMo E-Float Left:</strong> <span id="agentMtnFloat">0</span> UGX</p>
@@ -354,7 +117,6 @@
         <p><strong>Net Commission Profit (PIN):</strong> <span id="agentNetCommission">*** Locked (PIN) ***</span></p>
       </div>
 
-      <!-- MOBILE MONEY & AGENT BANKING TRANSACTION FORM -->
       <div id="momoAgentForm" class="form-section hidden">
         <label style="margin-top:0;">1. Select Transaction Type</label>
         <input type="hidden" id="agentTxType" value="DEPOSIT">
@@ -392,7 +154,6 @@
         <button class="btn btn-green" onclick="recordAgentTransaction()">Save Transaction & Update Float</button>
       </div>
 
-      <!-- STANDARD RETAIL / HARDWARE / SERVICE / WORKSHOP SALES FORM -->
       <div id="standardSalesForm" class="form-section">
         <div id="stockPickerWrapper">
           <label id="lblPickStock">Pick Item from Stock (Auto-Deducts Quantity)</label>
@@ -458,6 +219,7 @@
 
         <button id="btnSaveSale" class="btn btn-green" onclick="recordSale()">Save Sale & Deduct Stock</button>
       </div>
+
       <table>
         <thead>
           <tr>
@@ -473,14 +235,13 @@
 
       <button id="btnToggleProfit" class="btn btn-dark" onclick="toggleProfitView()">Show / Hide Owner Net Profit (PIN)</button>
     </div>
-
     <!-- PAGE 2: SHOP STOCK OR AGENT FLOAT BALANCES -->
     <div id="pageStock" class="hidden">
       <div class="page-title">
         <svg class="title-icon" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
         <span id="titlePageStock">Shop Stock & Shelf Value</span>
       </div>
-      <!-- MOBILE MONEY AGENT FLOAT SETUP (SHOWN ONLY FOR MOMO_AGENT) -->
+
       <div id="agentFloatManager" class="form-section hidden" style="border-left:4px solid #eab308;">
         <h3 style="margin-top:0; color:#854d0e;">Opening Cash & E-Float Capital</h3>
         <p style="font-size:12px; color:#475569;">Enter your current Cash in Hand and E-Float balances when opening or adding capital:</p>
@@ -495,7 +256,6 @@
         <button class="btn btn-green" onclick="saveAgentBalances()">Save Float & Cash Balances</button>
       </div>
 
-      <!-- STANDARD STOCK LEDGER (SHOWN FOR RETAIL / HARDWARE / WORKSHOP) -->
       <div id="standardStockManager">
         <div class="stat-card">
           <p><strong id="lblStockCount">Total Products Listed:</strong> <span id="stockCount">0</span></p>
@@ -609,6 +369,7 @@
 
       <div id="batchContainer"></div>
     </div>
+
     <!-- PAGE 4: MABANJA / BUILDER CREDIT BOOK -->
     <div id="pageDebt" class="hidden">
       <div class="page-title">
@@ -676,6 +437,7 @@
           <tbody id="expenseList"></tbody>
         </table>
       </div>
+
       <div class="page-title" style="margin-top:18px;">
         <svg class="title-icon" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
         <span>Daily Closing Report & Printing</span>
@@ -692,7 +454,6 @@
         <p><strong>Closing Date & Time:</strong> <span id="reportDateLabel">--</span></p>
         <hr style="border:0; border-top:1px solid #000000; margin:8px 0;">
 
-        <!-- TAILORED REPORT SECTION 1 -->
         <div id="repStandardSummary">
           <p style="font-size:15px;"><strong>1. NET SALES (After Expenses): <span id="repNetSalesFirst">0</span> UGX</strong></p>
           <p><strong>Total Revenue (Gross Day Sales):</strong> <span id="repTotalSales">0</span> UGX</p>

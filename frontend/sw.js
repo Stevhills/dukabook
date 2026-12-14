@@ -1,13 +1,20 @@
-const CACHE_NAME = "dukabook-1.4-v9.3";
-const ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./manifest.json"];
+const CACHE_NAME = "dukabook-1.1-v20";
+const ASSETS = [
+  "./",
+  "./index.html",
+  "./style.css",
+  "./app.js",
+  "./manifest.json",
+  "./logo.png"
+];
 
 self.addEventListener("install", function(event) {
-  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then(function(cache) {
       return cache.addAll(ASSETS);
     })
   );
+  self.skipWaiting();
 });
 
 self.addEventListener("activate", function(event) {
@@ -20,19 +27,25 @@ self.addEventListener("activate", function(event) {
           }
         })
       );
-    }).then(function() {
-      return self.clients.claim();
     })
   );
+  self.clients.claim();
 });
 
 self.addEventListener("fetch", function(event) {
-  if (event.request.url.includes("/api/")) {
-    return;
+  if (event.request.method === "GET") {
+    event.respondWith(
+      fetch(event.request)
+        .then(function(networkResponse) {
+          let clone = networkResponse.clone();
+          caches.open(CACHE_NAME).then(function(cache) {
+            cache.put(event.request, clone);
+          });
+          return networkResponse;
+        })
+        .catch(function() {
+          return caches.match(event.request);
+        })
+    );
   }
-  event.respondWith(
-    caches.match(event.request).then(function(cachedResponse) {
-      return cachedResponse || fetch(event.request);
-    })
-  );
 });
