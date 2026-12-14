@@ -1,5 +1,5 @@
 const API_BASE = "https://dukabook.onrender.com/api";
-const APP_VERSION = "1.0";
+const APP_VERSION = "1.1";
 
 let sales = JSON.parse(localStorage.getItem("shopSales")) || [];
 let debts = JSON.parse(localStorage.getItem("shopDebts")) || [];
@@ -1639,37 +1639,67 @@ function applyRestoredShopObject(shopData) {
     alert("No cloud backup data found for that business.");
   }
 }
+let foundCloudShopsCache = [];
 
 function restoreFromCloud() {
-  let phoneToFind = prompt("Enter your registered Shop Phone Number to restore your backup:");
-  if (phoneToFind && phoneToFind.trim() !== "") {
-    fetch(API_BASE + "/shop/" + encodeURIComponent(phoneToFind.trim()))
+  document.getElementById("restorePhoneInput").value = ownerPhone || "";
+  document.getElementById("restoreStepPhone").classList.remove("hidden");
+  document.getElementById("restoreStepPick").classList.add("hidden");
+  document.getElementById("restoreModalMsg").innerText = "";
+  document.getElementById("dukabookRestoreModal").classList.remove("hidden");
+}
+
+function closeRestoreModal() {
+  document.getElementById("dukabookRestoreModal").classList.add("hidden");
+}
+
+function selectCloudShopByIndex(idx) {
+  if (foundCloudShopsCache[idx]) {
+    applyRestoredShopObject(foundCloudShopsCache[idx]);
+  }
+}
+
+function searchCloudBusinesses() {
+  let phoneToFind = document.getElementById("restorePhoneInput").value.trim();
+  let msgBox = document.getElementById("restoreModalMsg");
+  if (phoneToFind !== "") {
+    msgBox.style.color = "#1e3a8a";
+    msgBox.innerText = "Searching DukaBook Cloud...";
+    fetch(API_BASE + "/shop/" + encodeURIComponent(phoneToFind))
       .then(function(res) {
         if (res.ok) {
           res.json().then(function(shopList) {
             if (Array.isArray(shopList) && shopList.length === 1) {
+              msgBox.innerText = "";
               applyRestoredShopObject(shopList[0]);
             } else if (Array.isArray(shopList) && shopList.length > 1) {
-              let menuText = "Multiple businesses found for this phone number. Type the number to restore:\n";
+              foundCloudShopsCache = shopList;
+              msgBox.innerText = "";
+              let btnsHtml = "";
               for (let i = 0; i < shopList.length; i++) {
-                menuText += (i + 1) + ". " + (shopList[i].businessName || "Unnamed Business") + "\n";
+                let bName = shopList[i].businessName || "Unnamed Business";
+                btnsHtml += "<button class='btn' style='margin-bottom:6px; text-align:left;' onclick='selectCloudShopByIndex(" + i + ")'>" + (i + 1) + ". " + bName + "</button>";
               }
-              let pickStr = prompt(menuText);
-              let pickIdx = (parseInt(pickStr) || 0) - 1;
-              if (pickIdx >= 0 && pickIdx < shopList.length) {
-                applyRestoredShopObject(shopList[pickIdx]);
-              }
+              document.getElementById("restoreBusinessButtons").innerHTML = btnsHtml;
+              document.getElementById("restoreStepPhone").classList.add("hidden");
+              document.getElementById("restoreStepPick").classList.remove("hidden");
             } else {
-              alert("No cloud backup found for that phone number.");
+              msgBox.style.color = "#dc2626";
+              msgBox.innerText = "No cloud backup found for that phone number.";
             }
           });
         } else {
-          alert("Could not reach the cloud server. Try again in a moment.");
+          msgBox.style.color = "#dc2626";
+          msgBox.innerText = "Could not reach DukaBook Cloud. Try again in a moment.";
         }
       })
       .catch(function() {
-        alert("Could not reach the cloud server. Check your internet and try again.");
+        msgBox.style.color = "#dc2626";
+        msgBox.innerText = "No internet connection. Check your data and try again.";
       });
+  } else {
+    msgBox.style.color = "#dc2626";
+    msgBox.innerText = "Please enter your phone number first.";
   }
 }
 
