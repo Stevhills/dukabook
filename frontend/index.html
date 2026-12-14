@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#1e3a8a">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <link rel="apple-touch-icon" href="https://flaticon.com">
-  <title>DukaBook — Business Co-Manager</title>
+  <link rel="apple-touch-icon" href="logo.png">
+  <title>DukaBook — Opportunity Systems</title>
   <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="style.css">
   <style>
@@ -164,6 +164,13 @@
   </div>
   <!-- MANDATORY REGISTRATION SCREEN (FIRST TIME ONLY) -->
   <div id="onboardingGate" class="welcome-gate hidden">
+    <div style="text-align:center; margin-bottom:10px;">
+      <img src="logo.png" alt="Opportunity Systems Logo" style="width:90px; height:auto; border-radius:10px;">
+      <div style="font-size:11px; font-weight:700; color:#1e3a8a; margin-top:4px; letter-spacing:0.5px;">
+        DESIGNED & POWERED BY OPPORTUNITY SYSTEMS
+      </div>
+    </div>
+
     <h2 id="lblWelcomeTitle">Welcome to DukaBook!</h2>
     <p id="lblWelcomeDesc" style="font-size:13px; color:#475569; text-align:center; margin-top:0;">
       Register your business once to unlock your tailored offline & cloud notebook.
@@ -579,13 +586,17 @@
       </div>
 
       <div class="stat-card" id="printableReportCard" style="background:#ffffff; color:#000000; border:2px solid #1e293b;">
+        <div style="text-align:center; margin-bottom:6px;">
+          <img src="logo.png" alt="Opportunity Systems" style="width:52px; height:auto;">
+          <div style="font-size:10px; font-weight:bold; letter-spacing:0.4px;">POWERED BY OPPORTUNITY SYSTEMS</div>
+        </div>
         <h3 style="margin:0 0 4px 0; text-align:center; text-transform:uppercase;" id="repShopHeader">DUKABOOK CLOSING REPORT</h3>
         <p style="margin:0 0 6px 0; text-align:center; font-size:11px; font-weight:bold;" id="repBusinessTypeBadge">RETAIL SHOP LEDGER</p>
         <p><strong>Opening Date & Time:</strong> <span id="repOpeningTime">--</span></p>
         <p><strong>Closing Date & Time:</strong> <span id="reportDateLabel">--</span></p>
         <hr style="border:0; border-top:1px solid #000000; margin:8px 0;">
 
-        <!-- TAILORED REPORT SECTION 1 (SWITCHES BETWEEN AGENT FLOAT SUMMARY & STANDARD SALES SUMMARY) -->
+        <!-- TAILORED REPORT SECTION 1 -->
         <div id="repStandardSummary">
           <p style="font-size:15px;"><strong>1. NET SALES (After Expenses): <span id="repNetSalesFirst">0</span> UGX</strong></p>
           <p><strong>Total Revenue (Gross Day Sales):</strong> <span id="repTotalSales">0</span> UGX</p>
@@ -678,14 +689,14 @@
       </div>
 
       <div class="form-section no-print" style="border-left:4px solid #1e3a8a; background:#f8fafc;">
-        <label style="margin-top:0; color:#1e3a8a;">DukaBook Support Center & Help</label>
+        <label style="margin-top:0; color:#1e3a8a;">Opportunity Systems — Support Center</label>
         <p style="font-size:12px; color:#334155; margin:4px 0 10px 0;">
-          Need help setting up your business, recovering your PIN, or training your staff? Reach DukaBook Support anytime:
+          Need help setting up your business, recovering your PIN, or training your staff? Reach Opportunity Systems Support anytime:
         </p>
-        <button class="btn btn-green" onclick="contactSupportWhatsApp()" style="background:#16a34a;">Chat with DukaBook Support on WhatsApp</button>
+        <button class="btn btn-green" onclick="contactSupportWhatsApp()" style="background:#16a34a;">Chat with Support on WhatsApp (+256 702 671 719)</button>
         <button class="btn btn-dark" onclick="toggleSupportFaq()">View Quick User Guide & FAQ</button>
         <div id="supportFaqBox" class="hidden" style="margin-top:10px; font-size:12px; color:#1e293b; background:#ffffff; padding:10px; border-radius:6px; border:1px solid #cbd5e1;">
-          <p style="margin:0 0 6px 0;"><strong>1. Mobile Money & Agent Banking:</strong><br>Set your opening Cash and MTN/Airtel Float in the <strong>Float & Cash</strong> tab. Every Deposit adds Cash & deducts Float; every Withdrawal deducts Cash & adds Float automatically!</p>
+          <p style="margin:0 0 6px 0;"><strong>1. Multiple Businesses on One Phone Number:</strong><br>You can register multiple businesses (e.g., Retail Shop + Mobile Money Kiosk) under the same phone number. When restoring, DukaBook lets you choose which business to open.</p>
           <p style="margin:0 0 6px 0;"><strong>2. Retail & Hardware Portions:</strong><br>Pick your item in Sales, then tap <strong>1/2 Half (0.5)</strong> or <strong>1/4 Quarter (0.25)</strong>—DukaBook calculates the exact price and deducts the fraction automatically.</p>
           <p style="margin:0;"><strong>3. Offline Safety & Cloud Restore:</strong><br>Everything saves directly on your phone first and syncs to the cloud automatically whenever internet turns back on.</p>
         </div>
@@ -694,13 +705,21 @@
   </div>
 </div>
 
+<div style="text-align:center; font-size:11px; color:#475569; padding:12px 8px 20px 8px; line-height:1.5;">
+  <img src="logo.png" alt="Opportunity Systems" style="width:44px; height:auto; vertical-align:middle; margin-bottom:4px;"><br>
+  <strong>&copy; 2026 Opportunity Systems. All Rights Reserved.</strong><br>
+  DukaBook Business Co-Manager • <strong>Version <span id="footerAppVersion">1.0</span></strong> • Kampala, Uganda<br>
+  Support & Inquiries: <strong>+256 702 671 719</strong> • WhatsApp Support Available
+</div>
+
+
 <div id="adminModalBox" class="form-section hidden no-print" style="margin: 16px; border: 2px solid #1e3a8a; background: #f8fafc;">
-  <h3 style="margin-top:0; color:#1e3a8a;">DukaBook Owner Admin Monitor</h3>
-  <p><strong>Total Registered Shops:</strong> <span id="adminTotalShops">0</span></p>
+  <h3 style="margin-top:0; color:#1e3a8a;">Opportunity Systems — Owner Admin Monitor</h3>
+  <p><strong>Total Registered Businesses:</strong> <span id="adminTotalShops">0</span></p>
   <table>
     <thead>
       <tr>
-        <th>Shop & Owner</th>
+        <th>Business & Owner</th>
         <th>Phone</th>
         <th>Stock</th>
         <th>Sales (UGX)</th>

@@ -52,19 +52,23 @@ public class DukaBookController {
         return batchRepo.save(b);
     }
 
-        @PostMapping("/register-shop")
+    @PostMapping("/register-shop")
     public RegisteredShop registerShop(@RequestBody RegisteredShop incoming) {
-        String cleanIncoming = (incoming.ownerPhone != null) ? incoming.ownerPhone.replaceAll("[^0-9]", "") : "";
-        if (cleanIncoming.length() > 9) {
-            cleanIncoming = cleanIncoming.substring(cleanIncoming.length() - 9);
+        String cleanIncomingPhone = (incoming.ownerPhone != null) ? incoming.ownerPhone.replaceAll("[^0-9]", "") : "";
+        if (cleanIncomingPhone.length() > 9) {
+            cleanIncomingPhone = cleanIncomingPhone.substring(cleanIncomingPhone.length() - 9);
         }
+        String cleanIncomingShop = (incoming.businessName != null) ? incoming.businessName.toLowerCase().replaceAll("[^a-z0-9]", "") : "";
+
         List<RegisteredShop> existing = shopRepo.findAll();
         for (RegisteredShop s : existing) {
-            String cleanSaved = (s.ownerPhone != null) ? s.ownerPhone.replaceAll("[^0-9]", "") : "";
-            if (cleanSaved.length() > 9) {
-                cleanSaved = cleanSaved.substring(cleanSaved.length() - 9);
+            String cleanSavedPhone = (s.ownerPhone != null) ? s.ownerPhone.replaceAll("[^0-9]", "") : "";
+            if (cleanSavedPhone.length() > 9) {
+                cleanSavedPhone = cleanSavedPhone.substring(cleanSavedPhone.length() - 9);
             }
-            if (!cleanIncoming.isEmpty() && cleanIncoming.equals(cleanSaved)) {
+            String cleanSavedShop = (s.businessName != null) ? s.businessName.toLowerCase().replaceAll("[^a-z0-9]", "") : "";
+
+            if (!cleanIncomingPhone.isEmpty() && cleanIncomingPhone.equals(cleanSavedPhone) && cleanIncomingShop.equals(cleanSavedShop)) {
                 s.ownerName = incoming.ownerName;
                 s.businessName = incoming.businessName;
                 s.ownerPhone = incoming.ownerPhone;
@@ -79,13 +83,13 @@ public class DukaBookController {
         return shopRepo.save(incoming);
     }
 
-
-           @GetMapping("/shop/{phone}")
-    public RegisteredShop getShopByPhone(@PathVariable("phone") String phone) {
+    @GetMapping("/shop/{phone}")
+    public List<RegisteredShop> getShopByPhone(@PathVariable("phone") String phone) {
         String cleanInput = phone.replaceAll("[^0-9]", "");
         if (cleanInput.length() > 9) {
             cleanInput = cleanInput.substring(cleanInput.length() - 9);
         }
+        List<RegisteredShop> matches = new ArrayList<>();
         List<RegisteredShop> existing = shopRepo.findAll();
         for (RegisteredShop s : existing) {
             String savedPhone = (s.ownerPhone != null) ? s.ownerPhone.replaceAll("[^0-9]", "") : "";
@@ -95,12 +99,13 @@ public class DukaBookController {
             boolean matchesColumn = !cleanInput.isEmpty() && cleanInput.equals(savedPhone);
             boolean matchesBackup = !cleanInput.isEmpty() && s.fullBackupJson != null && s.fullBackupJson.contains(cleanInput);
             if (matchesColumn || matchesBackup) {
-                return s;
+                matches.add(s);
             }
         }
-        return null;
+        return matches;
     }
-        @GetMapping("/admin/shops/{secretKey}")
+
+    @GetMapping("/admin/shops/{secretKey}")
     public void getAdminShopList(@PathVariable("secretKey") String secretKey, jakarta.servlet.http.HttpServletResponse response) throws Exception {
         response.setContentType("application/json");
         if ("Hillario 242324233".equals(secretKey)) {
@@ -112,5 +117,4 @@ public class DukaBookController {
             response.getWriter().write("{\"error\":\"Wrong password\"}");
         }
     }
-
 }

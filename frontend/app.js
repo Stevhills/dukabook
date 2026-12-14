@@ -1,5 +1,5 @@
 const API_BASE = "https://dukabook.onrender.com/api";
-const APP_VERSION = "8.6";
+const APP_VERSION = "1.0";
 
 let sales = JSON.parse(localStorage.getItem("shopSales")) || [];
 let debts = JSON.parse(localStorage.getItem("shopDebts")) || [];
@@ -414,7 +414,10 @@ function applyBusinessBranding() {
   document.getElementById("appHeaderTitle").innerText = displayTitle;
   document.getElementById("repShopHeader").innerText = displayTitle + " — CLOSING REPORT";
   document.title = displayTitle + " — DukaBook";
+  let verEl = document.getElementById("footerAppVersion");
+  if (verEl) verEl.innerText = APP_VERSION;
 }
+
 
 function checkOnboardingStatus() {
   if (ownerName === "" || ownerPhone === "" || businessName === "") {
@@ -1024,180 +1027,6 @@ function updateSalesScreen() {
   updateStockAlertBanner();
   updateReportsScreen();
 }
-function findMatchingStockIndex(rawName) {
-  let cleanTarget = normalizeItemKey(rawName);
-  let foundIndex = -1;
-  if (cleanTarget !== "") {
-    for (let i = 0; i < stocks.length; i++) {
-      if (normalizeItemKey(stocks[i].name) === cleanTarget) {
-        foundIndex = i;
-      }
-    }
-  }
-  return foundIndex;
-}
-
-function checkExistingStockMatch() {
-  let typedName = document.getElementById("bulkName").value.trim();
-  let hintBox = document.getElementById("duplicateStockHint");
-  let matchIdx = findMatchingStockIndex(typedName);
-
-  if (matchIdx !== -1) {
-    let existing = stocks[matchIdx];
-    let uLabel = existing.unit || "units";
-    document.getElementById("bulkClass").value = existing.category || "General";
-    document.getElementById("bulkUnit").value = existing.unit || "Piece";
-    document.getElementById("bulkCost").value = existing.cost || 0;
-    document.getElementById("bulkPrice").value = existing.price || 0;
-    hintBox.innerHTML = "Existing item matched: <strong>" + existing.name + "</strong> (" + existing.qty + " " + uLabel + " currently in stock). Saving will add onto this exact item instead of creating a duplicate!";
-    hintBox.classList.remove("hidden");
-  } else {
-    hintBox.classList.add("hidden");
-  }
-}
-
-function finishSavingStockItem(itemClass, itemName, itemQty, itemCost, itemPrice, itemUnit, photoData) {
-  let existingIdx = findMatchingStockIndex(itemName);
-  let finalDisplayName = itemName;
-
-  if (existingIdx !== -1) {
-    finalDisplayName = stocks[existingIdx].name;
-    stocks[existingIdx].qty = Math.round((stocks[existingIdx].qty + itemQty) * 100) / 100;
-    stocks[existingIdx].cost = itemCost;
-    stocks[existingIdx].price = itemPrice;
-    stocks[existingIdx].unit = itemUnit;
-    stocks[existingIdx].category = itemClass;
-    if (photoData !== "") {
-      stocks[existingIdx].photo = photoData;
-    }
-  } else {
-    stocks.unshift({
-      category: itemClass,
-      name: itemName,
-      unit: itemUnit,
-      qty: itemQty,
-      cost: itemCost,
-      price: itemPrice,
-      photo: photoData
-    });
-  }
-
-  localStorage.setItem("shopStocks", JSON.stringify(stocks));
-  markDataChanged();
-
-  document.getElementById("bulkName").value = "";
-  document.getElementById("bulkQty").value = "";
-  document.getElementById("bulkCost").value = "";
-  document.getElementById("bulkPrice").value = "";
-  document.getElementById("bulkPhotoInput").value = "";
-  document.getElementById("duplicateStockHint").classList.add("hidden");
-
-  let confirmBanner = document.getElementById("stockAddedConfirm");
-  confirmBanner.innerText = "Confirmed: Added " + itemQty + " " + itemUnit + " of '" + finalDisplayName + "' to Stock!";
-  confirmBanner.classList.remove("hidden");
-  setTimeout(function() {
-    confirmBanner.classList.add("hidden");
-  }, 6000);
-
-  updateStockScreen();
-  updateSalesScreen();
-}
-
-function addBulkItem() {
-  let itemClass = document.getElementById("bulkClass").value.trim() || "General";
-  let itemName = document.getElementById("bulkName").value.trim();
-  let itemUnit = document.getElementById("bulkUnit").value;
-  let itemQty = parseFloat(document.getElementById("bulkQty").value);
-  let itemCost = parseInt(document.getElementById("bulkCost").value) || 0;
-  let itemPrice = parseInt(document.getElementById("bulkPrice").value);
-  let photoInput = document.getElementById("bulkPhotoInput");
-
-  if (itemName !== "" && !isNaN(itemQty) && itemQty > 0 && !isNaN(itemPrice) && itemPrice > 0) {
-    if (photoInput.files && photoInput.files[0]) {
-      compressImageFile(photoInput.files[0], function(compressedImg) {
-        finishSavingStockItem(itemClass, itemName, itemQty, itemCost, itemPrice, itemUnit, compressedImg);
-      });
-    } else {
-      finishSavingStockItem(itemClass, itemName, itemQty, itemCost, itemPrice, itemUnit, "");
-    }
-  } else {
-    alert("Please enter Item Name, Quantity, and Selling Price.");
-  }
-}
-
-function restockItem(index) {
-  let uLabel = stocks[index].unit || "units";
-  let addMore = parseFloat(prompt("How many more " + uLabel + " of '" + stocks[index].name + "' arrived?"));
-  if (!isNaN(addMore) && addMore > 0) {
-    stocks[index].qty = Math.round((stocks[index].qty + addMore) * 100) / 100;
-    localStorage.setItem("shopStocks", JSON.stringify(stocks));
-    markDataChanged();
-    updateStockScreen();
-    updateSalesScreen();
-  }
-}
-
-function deleteStock(index) {
-  let enteredPin = prompt("Enter Owner PIN to delete '" + stocks[index].name + "':");
-  if (enteredPin === ownerPin) {
-    stocks.splice(index, 1);
-    localStorage.setItem("shopStocks", JSON.stringify(stocks));
-    markDataChanged();
-    updateStockScreen();
-    updateSalesScreen();
-  }
-}
-
-function refreshClassDropdown() {
-  let filterSelect = document.getElementById("filterClass");
-  let currentSelection = filterSelect.value;
-  let uniqueClasses = [];
-  for (let i = 0; i < stocks.length; i++) {
-    let c = stocks[i].category || "General";
-    if (uniqueClasses.indexOf(c) === -1) {
-      uniqueClasses.push(c);
-    }
-  }
-  let optionsHTML = "<option value='ALL'>Show All Shop Classes</option>";
-  for (let j = 0; j < uniqueClasses.length; j++) {
-    let selectedAttr = uniqueClasses[j] === currentSelection ? " selected" : "";
-    optionsHTML += "<option value='" + uniqueClasses[j] + "'" + selectedAttr + ">" + uniqueClasses[j] + "</option>";
-  }
-  filterSelect.innerHTML = optionsHTML;
-}
-
-function updateStockScreen() {
-  calculateTotals();
-  refreshClassDropdown();
-  populateSaleStockDropdown();
-
-  let selectedFilter = document.getElementById("filterClass").value;
-  let searchText = document.getElementById("searchStockInput").value.toLowerCase();
-  let stockHTML = "";
-
-  for (let i = 0; i < stocks.length; i++) {
-    let s = stocks[i];
-    let itemClass = s.category || "General";
-    let itemUnit = s.unit || "units";
-    let matchesClass = (selectedFilter === "ALL" || itemClass === selectedFilter);
-    let matchesSearch = (s.name.toLowerCase().indexOf(searchText) !== -1 || itemClass.toLowerCase().indexOf(searchText) !== -1);
-
-    if (matchesClass && matchesSearch) {
-      let warningClass = s.qty <= 3 ? "low-text" : "";
-      let itemExpectedTotal = Math.round(s.qty * s.price);
-      let thumbHtml = (s.photo && s.photo !== "") ? "<img src='" + s.photo + "' class='item-thumb' alt='Photo'>" : "";
-      stockHTML += "<tr>";
-      stockHTML += "<td>" + thumbHtml + "<span class='badge'>" + itemClass + "</span><br><strong>" + s.name + "</strong><br><span class='" + warningClass + "'>" + s.qty + " " + itemUnit + " left</span><br><small>Exp: " + itemExpectedTotal.toLocaleString() + " UGX</small></td>";
-      stockHTML += "<td>" + s.price.toLocaleString() + "<br><small>per " + itemUnit + "</small></td>";
-      stockHTML += "<td><button class='mini-btn' onclick='restockItem(" + i + ")'>+Add</button> <button class='mini-btn bg-red' onclick='deleteStock(" + i + ")'>Del</button></td>";
-      stockHTML += "</tr>";
-    }
-  }
-
-  document.getElementById("stockCount").innerText = stocks.length;
-  document.getElementById("stockExpectedValue").innerText = totalExpectedStockSales.toLocaleString();
-  document.getElementById("stockList").innerHTML = stockHTML;
-}
 function refreshBatchTemplateDropdown() {
   let sel = document.getElementById("batchTemplateSelect");
   if (sel) {
@@ -1642,7 +1471,8 @@ function sendWhatsAppReport() {
       "Closing Cash in Hand: " + drawerCashExpected.toLocaleString() + " UGX",
       "Closing MTN Float: " + (agentBalances.mtn || 0).toLocaleString() + " UGX",
       "Closing Airtel Float: " + (agentBalances.airtel || 0).toLocaleString() + " UGX",
-      "Total Closing Capital: " + totalCap.toLocaleString() + " UGX"
+      "Total Closing Capital: " + totalCap.toLocaleString() + " UGX",
+      "_Powered by Opportunity Systems_"
     ];
   } else {
     textLines = [
@@ -1658,7 +1488,8 @@ function sendWhatsAppReport() {
       "• Card/Bank: " + cardSalesTotal.toLocaleString() + " UGX",
       "Expenses Deducted: -" + expensesGrandTotal.toLocaleString() + " UGX",
       "Expected Cash in Drawer: " + drawerCashExpected.toLocaleString() + " UGX",
-      "Unpaid Credit/Mabanja: " + totalMabanjaOwed.toLocaleString() + " UGX"
+      "Unpaid Credit/Mabanja: " + totalMabanjaOwed.toLocaleString() + " UGX",
+      "_Powered by Opportunity Systems_"
     ];
   }
 
@@ -1668,7 +1499,7 @@ function sendWhatsAppReport() {
 }
 function downloadReportDocument() {
   calculateTotals();
-  let txt = businessName + " — Daily Closing Report\n";
+  let txt = businessName + " — Daily Closing Report (Opportunity Systems)\n";
   txt += "Opened: " + dayOpeningStamp + "\n";
   txt += "Closed: " + getCurrentDateTime() + "\n";
   txt += "Net Income: " + trueNetProfit.toLocaleString() + " UGX\n";
@@ -1726,7 +1557,7 @@ function logoutShopAccount() {
 }
 
 function contactSupportWhatsApp() {
-  let msg = encodeURIComponent("Hello DukaBook Support! I need help with my business: " + (businessName || "New Business") + " (" + (ownerPhone || "") + ")");
+  let msg = encodeURIComponent("Hello Opportunity Systems Support! I need help with my DukaBook business: " + (businessName || "New Business") + " (" + (ownerPhone || "") + ")");
   window.open("https://wa.me/256702671719?text=" + msg, "_blank");
 }
 
@@ -1773,47 +1604,60 @@ function restoreBackup(event) {
     reader.readAsText(file);
   }
 }
+function applyRestoredShopObject(shopData) {
+  if (shopData && shopData.fullBackupJson) {
+    let parsed = JSON.parse(shopData.fullBackupJson);
+    ownerName = parsed.ownerName || shopData.ownerName || "";
+    businessName = parsed.businessName || shopData.businessName || "";
+    businessType = parsed.businessType || "RETAIL";
+    ownerPhone = parsed.ownerPhone || shopData.ownerPhone || "";
+    sales = parsed.sales || [];
+    debts = parsed.debts || [];
+    stocks = parsed.stocks || [];
+    expenses = parsed.expenses || [];
+    batches = parsed.batches || [];
+    agentBalances = parsed.agentBalances || { cash: 0, mtn: 0, airtel: 0, bank: 0 };
+    monthlyArchive = parsed.monthlyArchive || [];
+    templates = parsed.templates || templates;
+
+    localStorage.setItem("shopOwnerName", ownerName);
+    localStorage.setItem("shopBusinessName", businessName);
+    localStorage.setItem("shopBusinessType", businessType);
+    localStorage.setItem("shopOwnerPhone", ownerPhone);
+    localStorage.setItem("shopSales", JSON.stringify(sales));
+    localStorage.setItem("shopDebts", JSON.stringify(debts));
+    localStorage.setItem("shopStocks", JSON.stringify(stocks));
+    localStorage.setItem("shopExpenses", JSON.stringify(expenses));
+    localStorage.setItem("shopBatches", JSON.stringify(batches));
+    localStorage.setItem("shopAgentBalances", JSON.stringify(agentBalances));
+    localStorage.setItem("shopMonthlyArchive", JSON.stringify(monthlyArchive));
+    localStorage.setItem("shopBatchTemplates", JSON.stringify(templates));
+
+    alert("Welcome back, " + businessName + "! Your records have been restored.");
+    location.reload();
+  } else {
+    alert("No cloud backup data found for that business.");
+  }
+}
+
 function restoreFromCloud() {
   let phoneToFind = prompt("Enter your registered Shop Phone Number to restore your backup:");
   if (phoneToFind && phoneToFind.trim() !== "") {
     fetch(API_BASE + "/shop/" + encodeURIComponent(phoneToFind.trim()))
       .then(function(res) {
         if (res.ok) {
-          res.text().then(function(rawText) {
-            if (rawText && rawText.trim() !== "") {
-              let shopData = JSON.parse(rawText);
-              if (shopData && shopData.fullBackupJson) {
-                let parsed = JSON.parse(shopData.fullBackupJson);
-                ownerName = parsed.ownerName || shopData.ownerName || "";
-                businessName = parsed.businessName || shopData.businessName || "";
-                businessType = parsed.businessType || "RETAIL";
-                ownerPhone = parsed.ownerPhone || shopData.ownerPhone || "";
-                sales = parsed.sales || [];
-                debts = parsed.debts || [];
-                stocks = parsed.stocks || [];
-                expenses = parsed.expenses || [];
-                batches = parsed.batches || [];
-                agentBalances = parsed.agentBalances || { cash: 0, mtn: 0, airtel: 0, bank: 0 };
-                monthlyArchive = parsed.monthlyArchive || [];
-                templates = parsed.templates || templates;
-
-                localStorage.setItem("shopOwnerName", ownerName);
-                localStorage.setItem("shopBusinessName", businessName);
-                localStorage.setItem("shopBusinessType", businessType);
-                localStorage.setItem("shopOwnerPhone", ownerPhone);
-                localStorage.setItem("shopSales", JSON.stringify(sales));
-                localStorage.setItem("shopDebts", JSON.stringify(debts));
-                localStorage.setItem("shopStocks", JSON.stringify(stocks));
-                localStorage.setItem("shopExpenses", JSON.stringify(expenses));
-                localStorage.setItem("shopBatches", JSON.stringify(batches));
-                localStorage.setItem("shopAgentBalances", JSON.stringify(agentBalances));
-                localStorage.setItem("shopMonthlyArchive", JSON.stringify(monthlyArchive));
-                localStorage.setItem("shopBatchTemplates", JSON.stringify(templates));
-
-                alert("Welcome back, " + businessName + "! Your records have been restored.");
-                location.reload();
-              } else {
-                alert("No cloud backup found for that phone number.");
+          res.json().then(function(shopList) {
+            if (Array.isArray(shopList) && shopList.length === 1) {
+              applyRestoredShopObject(shopList[0]);
+            } else if (Array.isArray(shopList) && shopList.length > 1) {
+              let menuText = "Multiple businesses found for this phone number. Type the number to restore:\n";
+              for (let i = 0; i < shopList.length; i++) {
+                menuText += (i + 1) + ". " + (shopList[i].businessName || "Unnamed Business") + "\n";
+              }
+              let pickStr = prompt(menuText);
+              let pickIdx = (parseInt(pickStr) || 0) - 1;
+              if (pickIdx >= 0 && pickIdx < shopList.length) {
+                applyRestoredShopObject(shopList[pickIdx]);
               }
             } else {
               alert("No cloud backup found for that phone number.");
@@ -1830,56 +1674,62 @@ function restoreFromCloud() {
 }
 
 function openAdminView() {
-  let secretPass = prompt("Enter DukaBook Admin Secret Password:");
-  if (secretPass && secretPass.trim() !== "") {
-    fetch(API_BASE + "/admin/shops/" + encodeURIComponent(secretPass.trim()))
-      .then(function(res) {
-        if (res.ok) {
-          res.json().then(function(shopsList) {
-            document.getElementById("adminTotalShops").innerText = shopsList.length;
-            let rowsHtml = "";
-            for (let i = 0; i < shopsList.length; i++) {
-              let item = shopsList[i];
-              let sName = item.businessName || "Unnamed Shop";
-              let oName = item.ownerName || "Unknown Owner";
-              let oPhone = item.ownerPhone || "No Phone";
-              let activeTime = item.lastActive || "N/A";
-              let stockCount = 0;
-              let salesSum = 0;
+  let cleanMyPhone = ownerPhone.replace(/[^0-9]/g, "");
+  let isOwnerDevice = cleanMyPhone.slice(-9) === "702671719";
+  let isAdminUrl = window.location.search.indexOf("admin=true") !== -1;
 
-              if (item.fullBackupJson) {
-                try {
-                  let backupData = JSON.parse(item.fullBackupJson);
-                  let shopStocks = backupData.stocks || [];
-                  let shopSales = backupData.sales || [];
-                  stockCount = shopStocks.length;
-                  for (let j = 0; j < shopSales.length; j++) {
-                    salesSum = salesSum + (shopSales[j].amount || 0);
+  if (isOwnerDevice || isAdminUrl) {
+    let secretPass = prompt("Enter DukaBook Admin Secret Password:");
+    if (secretPass && secretPass.trim() !== "") {
+      fetch(API_BASE + "/admin/shops/" + encodeURIComponent(secretPass.trim()))
+        .then(function(res) {
+          if (res.ok) {
+            res.json().then(function(shopsList) {
+              document.getElementById("adminTotalShops").innerText = shopsList.length;
+              let rowsHtml = "";
+              for (let i = 0; i < shopsList.length; i++) {
+                let item = shopsList[i];
+                let sName = item.businessName || "Unnamed Shop";
+                let oName = item.ownerName || "Unknown Owner";
+                let oPhone = item.ownerPhone || "No Phone";
+                let activeTime = item.lastActive || "N/A";
+                let stockCount = 0;
+                let salesSum = 0;
+
+                if (item.fullBackupJson) {
+                  try {
+                    let backupData = JSON.parse(item.fullBackupJson);
+                    let shopStocks = backupData.stocks || [];
+                    let shopSales = backupData.sales || [];
+                    stockCount = shopStocks.length;
+                    for (let j = 0; j < shopSales.length; j++) {
+                      salesSum = salesSum + (shopSales[j].amount || 0);
+                    }
+                  } catch (err) {
+                    stockCount = 0;
+                    salesSum = 0;
                   }
-                } catch (err) {
-                  stockCount = 0;
-                  salesSum = 0;
                 }
-              }
 
-              rowsHtml += "<tr>";
-              rowsHtml += "<td><strong>" + sName + "</strong><br><small>" + oName + "</small></td>";
-              rowsHtml += "<td>" + oPhone + "</td>";
-              rowsHtml += "<td>" + stockCount + " items</td>";
-              rowsHtml += "<td>" + salesSum.toLocaleString() + "</td>";
-              rowsHtml += "<td>" + activeTime + "</td>";
-              rowsHtml += "</tr>";
-            }
-            document.getElementById("adminShopsTable").innerHTML = rowsHtml;
-            document.getElementById("adminModalBox").classList.remove("hidden");
-          });
-        } else {
-          alert("Access Denied: Wrong Admin Password.");
-        }
-      })
-      .catch(function() {
-        alert("Could not connect to server. Try again in a moment.");
-      });
+                rowsHtml += "<tr>";
+                rowsHtml += "<td><strong>" + sName + "</strong><br><small>" + oName + "</small></td>";
+                rowsHtml += "<td>" + oPhone + "</td>";
+                rowsHtml += "<td>" + stockCount + " items</td>";
+                rowsHtml += "<td>" + salesSum.toLocaleString() + "</td>";
+                rowsHtml += "<td>" + activeTime + "</td>";
+                rowsHtml += "</tr>";
+              }
+              document.getElementById("adminShopsTable").innerHTML = rowsHtml;
+              document.getElementById("adminModalBox").classList.remove("hidden");
+            });
+          } else {
+            alert("Access Denied: Wrong Admin Password.");
+          }
+        })
+        .catch(function() {
+          alert("Could not connect to server. Try again in a moment.");
+        });
+    }
   }
 }
 
