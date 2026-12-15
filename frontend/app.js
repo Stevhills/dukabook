@@ -1,5 +1,5 @@
 const API_BASE = "https://dukabook.onrender.com/api";
-const APP_VERSION = "1.7";
+const APP_VERSION = "1.8";
 
 let sales = JSON.parse(localStorage.getItem("shopSales")) || [];
 let debts = JSON.parse(localStorage.getItem("shopDebts")) || [];
@@ -300,6 +300,9 @@ function toggleSectionHelp(sectionKey) {
   } else {
     box.classList.add("hidden");
   }
+}
+function togglePageHelp(sectionKey) {
+  toggleSectionHelp(sectionKey);
 }
 
 
