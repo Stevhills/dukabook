@@ -1,11 +1,12 @@
-const CACHE_NAME = "dukabook-1.8-v28";
+const CACHE_NAME = "dukabook-1.7-v29";
 const ASSETS = [
   "./",
   "./index.html",
   "./style.css",
   "./app.js",
   "./manifest.json",
-  "./logo.png"
+  "./logo.png",
+  "./icon.svg"
 ];
 
 self.addEventListener("install", function(event) {
