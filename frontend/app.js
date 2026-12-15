@@ -417,6 +417,23 @@ function applyBusinessTypeUI() {
     document.getElementById("btnOpenAddItem").innerText = "+ Add Item";
   }
 }
+function applyLanguage() {
+  let d = LANG_DICT[currentLang] || LANG_DICT.EN;
+  let btn = document.getElementById("langToggleBtn");
+  if (btn) btn.innerText = d.langBtn;
+  applyBusinessTypeUI();
+  updateSpotlightCoach();
+}
+
+function toggleLanguage() {
+  currentLang = currentLang === "EN" ? "LUG" : "EN";
+  localStorage.setItem("dukabookLang", currentLang);
+  applyLanguage();
+  updateHomeScreen();
+  updateSalesScreen();
+  updateStockScreen();
+  updateDebtScreen();
+}
 
 function completeRegistration() {
   let rType = document.getElementById("regBusinessType").value;
