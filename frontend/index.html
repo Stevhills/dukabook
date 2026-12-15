@@ -5,309 +5,169 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#1e3a8a">
   <meta name="apple-mobile-web-app-capable" content="yes">
-    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%231e3a8a'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial, sans-serif' font-weight='900' font-size='320' fill='%23ffffff'%3ED%3C/text%3E%3C/svg%3E">
-<title>DukaBook — Opportunity Systems</title>
+  <link rel="apple-touch-icon" href="icon.svg">
+  <title>DukaBook — Opportunity Systems</title>
   <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <div class="notebook">
-  <div class="header-bar">
-    <h1 id="appHeaderTitle">DukaBook Co-Manager</h1>
-    <div id="liveDateTime" class="live-clock" onclick="openAdminView()" style="cursor:pointer;">Loading date & time...</div>
-    <div class="top-controls">
+  <!-- TOP UTILITY BAR -->
+  <div class="top-mini-bar no-print">
+    <div>
       <span id="syncStatusBadge" class="sync-pill">Saved on Phone</span>
-      <button id="langToggleBtn" class="lang-btn" onclick="toggleLanguage()">Luganda</button>
-      <button id="tourReplayBtn" class="lang-btn" onclick="restartGuidedTour()">Guide</button>
+      <span id="liveDateTime" onclick="openAdminView()" style="font-size:11px; color:#64748b; margin-left:6px; cursor:pointer;">Loading...</span>
+    </div>
+    <div>
+      <button id="langToggleBtn" class="pill-action-btn" onclick="toggleLanguage()">Luganda</button>
+      <button id="guideToggleBtn" class="pill-action-btn" onclick="restartGuidedTour()">Guide</button>
     </div>
   </div>
 
   <!-- MANDATORY REGISTRATION SCREEN (FIRST TIME ONLY) -->
-  <div id="onboardingGate" class="welcome-gate hidden">
-    <div style="text-align:center; margin-bottom:10px;">
+  <div id="onboardingGate" class="form-section hidden">
+    <div style="text-align:center; margin-bottom:12px;">
       <img src="logo.png" class="brand-logo" alt="Opportunity Systems Logo" style="width:90px; height:auto;">
       <div style="font-size:11px; font-weight:700; color:#1e3a8a; margin-top:4px; letter-spacing:0.5px;">
         DESIGNED & POWERED BY OPPORTUNITY SYSTEMS
       </div>
     </div>
 
-    <h2 id="lblWelcomeTitle">Welcome to DukaBook!</h2>
-    <p id="lblWelcomeDesc" style="font-size:13px; color:#475569; text-align:center; margin-top:0;">
+    <h2 id="lblWelcomeTitle" style="text-align:center; color:#1e3a8a; margin:0 0 4px 0;">Welcome to DukaBook!</h2>
+    <p id="lblWelcomeDesc" style="font-size:13px; color:#64748b; text-align:center; margin-top:0;">
       Register your business once to unlock your tailored offline & cloud notebook.
     </p>
 
     <label id="lblRegType">Select Your Business Type (Tailors Your Screen & Reports)</label>
     <select id="regBusinessType">
       <option value="RETAIL">Retail Shop / Duka / Mini-Supermarket</option>
-      <option value="POULTRY">Poultry & Chicken Rearing Farm (Broilers & Layers)</option>
       <option value="HARDWARE">Hardware Store & Agro-Input Shop</option>
       <option value="MOMO_AGENT">Mobile Money & Agent Banking Kiosk</option>
+      <option value="POULTRY">Poultry & Chicken Rearing Farm (Broilers & Layers)</option>
       <option value="WORKSHOP">Workshop / Bakery / Bookbinding / Maker</option>
       <option value="SERVICE">Salon / Restaurant / Barbershop / Services</option>
     </select>
 
     <label id="lblRegName">Your Full Name</label>
-    <input type="text" id="regOwnerName" placeholder="e.g. Sarah Namukasa">
+    <input type="text" id="regOwnerName" placeholder="e.g. Harriet Nakawunde">
 
     <label id="lblRegPhone">Your Phone Number (WhatsApp / MoMo)</label>
     <input type="tel" id="regOwnerPhone" placeholder="e.g. 0772123456">
 
     <label id="lblRegShop">Your Shop / Farm / Business Name</label>
-    <input type="text" id="regShopName" placeholder="e.g. Namukasa Poultry & General Stores">
+    <input type="text" id="regShopName" placeholder="e.g. Nakawunde General Store">
 
     <button id="btnStartApp" class="btn btn-green" onclick="completeRegistration()">Save & Open My DukaBook</button>
     <button id="btnRestoreWelcome" class="btn btn-dark" onclick="restoreFromCloud()">Already Registered? Restore from Cloud</button>
   </div>
+
   <!-- MAIN APPLICATION CONTAINER -->
   <div id="mainAppContainer" class="hidden">
-    <!-- INTERACTIVE 3-STEP SPOTLIGHT COACH -->
-    <div id="guidedCoachBanner" class="coach-banner hidden no-print">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <strong id="coachStepTitle" style="color:#854d0e;">Step 1 of 3: Quick Start Guide</strong>
-        <button type="button" class="mini-btn bg-red" onclick="dismissGuidedTour()">Hide</button>
-      </div>
-      <p id="coachStepDesc" style="margin:6px 0 8px 0; line-height:1.4;"></p>
-      <button type="button" id="coachActionBtn" class="mini-btn" onclick="executeCoachAction()">Take Me There &rarr;</button>
-    </div>
+    <div id="stockAlertBox" class="alert-ok">Checking business status...</div>
 
-    <div id="stockAlertBox" class="alert-ok">
-      Checking business status...
-    </div>
-
-    <div class="nav-tabs">
-      <button id="tabSales" class="nav-btn nav-active" onclick="openPage('SALES')">
-        <svg class="nav-icon" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
-        <span id="navTxtSales">Sales</span>
-      </button>
-
-      <button id="tabStock" class="nav-btn" onclick="openPage('STOCK')">
-        <svg class="nav-icon" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
-        <span id="navTxtStock">Stock</span>
-      </button>
-
-      <button id="tabBatch" class="nav-btn" onclick="openPage('BATCH')">
-        <svg class="nav-icon" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
-        <span id="navTxtBatch">Batch</span>
-      </button>
-
-      <button id="tabDebt" class="nav-btn" onclick="openPage('DEBTS')">
-        <svg class="nav-icon" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-        <span id="navTxtDebt">Mabanja</span>
-      </button>
-
-      <button id="tabExpenses" class="nav-btn" onclick="openPage('EXPENSES')">
-        <svg class="nav-icon" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
-        <span id="navTxtExpenses">Expenses</span>
-      </button>
-    </div>
-
-    <!-- PAGE 1: DAILY LEDGER -->
-    <div id="pageSales">
-      <div class="page-title">
-        <svg class="title-icon" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
-        <span id="titlePageSales">Daily Sales & Cash Drawer</span>
-        <button type="button" class="help-btn-inline no-print" onclick="togglePageHelp('SALES')">? Help</button>
-      </div>
-      <div id="helpBoxSALES" class="help-card-box hidden no-print"></div>
-
-      <!-- POULTRY FARM STATS & EGG COLLECTION COUNTER -->
-      <div id="poultrySalesStats" class="stat-card hidden" style="border-left:4px solid #15803d;">
-        <p><strong>Live Birds Remaining:</strong> <span id="poultryLiveBirds">0</span> Birds (<span id="poultryMortalityCount">0</span> Dead)</p>
-        <p><strong>Eggs Collected Today:</strong> <span id="poultryEggsCollected">0 Trays, 0 Eggs</span></p>
-        <p><strong>Total Farm Sales Today:</strong> <span id="poultryTotalSales">0</span> UGX</p>
-        <p><strong>Expected Cash in Hand:</strong> <span id="poultryCashHand">0</span> UGX</p>
-        <p><strong>Flock Net Profit (PIN):</strong> <span id="poultryNetProfit">*** Locked (PIN) ***</span></p>
+    <!-- TAB 1: HOME DASHBOARD -->
+    <div id="pageHome">
+      <div class="screen-header">
+        <div>
+          <p class="screen-subtitle" style="margin:0;">Welcome 👋</p>
+          <h1 id="homeOwnerGreeting">Owner</h1>
+        </div>
+        <div class="owner-avatar" id="ownerAvatarBadge" onclick="openPage('MORE')">DB</div>
       </div>
 
-      <div id="poultryEggLogger" class="form-section hidden" style="border-left:4px solid #eab308;">
-        <label style="margin-top:0; color:#854d0e;">Log Today's Egg Collection (Layers / Kroilers)</label>
+      <div class="hero-card">
+        <p class="hero-label" id="homeHeroLabel">Today's Sales</p>
+        <p class="hero-big-num" id="homeHeroValue">UGX 0</p>
+        <div class="hero-sub-row">
+          <span id="homeHeroSubLeft">0 transactions today</span>
+          <span id="homeHeroSubRight" onclick="toggleProfitView()" style="cursor:pointer;">Net Profit: *** (PIN)</span>
+        </div>
+      </div>
+
+      <div class="metric-grid" id="homeMetricTiles">
+        <div class="metric-tile" onclick="openPage('STOCK')" style="cursor:pointer;">
+          <p class="metric-tile-val" id="homeTile1Val">0</p>
+          <p class="metric-tile-lbl" id="homeTile1Lbl">Items in Stock</p>
+        </div>
+        <div class="metric-tile" onclick="openPage('DEBTS')" style="cursor:pointer;">
+          <p class="metric-tile-val" id="homeTile2Val">UGX 0</p>
+          <p class="metric-tile-lbl" id="homeTile2Lbl">Unpaid Mabanja</p>
+        </div>
+      </div>
+
+      <div class="section-row">
+        <h3>Your Businesses</h3>
+        <span style="font-size:12px; font-weight:700; color:#1e3a8a; cursor:pointer;" onclick="restoreFromCloud()">Sync / Switch &rarr;</span>
+      </div>
+
+      <div id="homeYourBusinessesList"></div>
+
+      <button type="button" class="btn-dashed" onclick="openAddBusinessSheet()">
+        + Add Another Business<br><span style="font-weight:normal; font-size:11px;">Manage another shop, farm, or kiosk under your phone</span>
+      </button>
+      <button type="button" class="btn" onclick="openNewEntrySheet()">+ Quick Record Sale / Entry</button>
+    </div>
+    <!-- TAB 2: SALES / LEDGER SCREEN -->
+    <div id="pageSales" class="hidden">
+      <div class="screen-header">
+        <div>
+          <h1 id="titlePageSales">Sales</h1>
+          <p class="screen-subtitle" id="subPageSales">Track your daily performance</p>
+        </div>
+        <button type="button" class="pill-action-btn" onclick="togglePageHelp('SALES')">? Help</button>
+      </div>
+      <div id="helpBox_SALES" class="hidden"></div>
+
+      <div class="hero-card">
+        <p class="hero-label" id="salesHeroLabel">Today's Sales</p>
+        <p class="hero-big-num" id="salesHeroValue">UGX 0</p>
+        <div class="hero-sub-row">
+          <span id="salesHeroSubLeft">0 Transactions today</span>
+          <span id="salesHeroSubRight">0 Items sold</span>
+        </div>
+      </div>
+
+      <!-- POULTRY QUICK EGG COLLECTOR (ONLY IN POULTRY MODE) -->
+      <div id="poultryEggBar" class="form-section hidden" style="padding:10px 12px;">
+        <label style="margin-top:0;">Quick Log Today's Collected Eggs (Trays)</label>
         <div style="display:flex; gap:8px;">
-          <input type="number" id="eggTraysInput" placeholder="Full Trays (30 eggs)">
-          <input type="number" id="eggLooseInput" placeholder="Loose Eggs (0-29)">
+          <input type="number" id="poultryEggsInput" placeholder="e.g. 12 trays" style="margin:0;">
+          <button type="button" class="btn btn-green" onclick="logDailyEggCollection()" style="margin:0; width:auto; padding:0 16px;">+ Log</button>
         </div>
-        <button type="button" class="btn btn-dark" onclick="logPoultryEggs()">+ Add Collected Eggs to Farm Record</button>
-      </div>
-      <div id="standardSalesStats" class="stat-card">
-        <p><strong id="lblCashDrawer">Expected Cash in Drawer:</strong> <span id="cashTotal">0</span> UGX</p>
-        <p><strong>MTN MoMo Received:</strong> <span id="mtnTotal">0</span> UGX</p>
-        <p><strong>Airtel Money Received:</strong> <span id="airtelTotal">0</span> UGX</p>
-        <p><strong>Bank / Card Received:</strong> <span id="cardTotal">0</span> UGX</p>
-        <p><strong id="lblTotalSales">Total Day Sales:</strong> <span id="grandTotal">0</span> UGX</p>
-        <p id="shelfValStatRow"><strong id="lblShelfSales">Expected Sales on Shelf:</strong> <span id="expectedShelfSales">0</span> UGX</p>
-        <p><strong id="lblNetProfit">Owner Net Profit:</strong> <span id="netProfitDisplay">*** Locked (PIN) ***</span></p>
       </div>
 
-      <div id="momoAgentStats" class="stat-card hidden" style="border-left:4px solid #eab308;">
-        <p><strong>Physical Cash in Hand:</strong> <span id="agentCashHand">0</span> UGX</p>
-        <p><strong>MTN MoMo E-Float Left:</strong> <span id="agentMtnFloat">0</span> UGX</p>
-        <p><strong>Airtel Money E-Float Left:</strong> <span id="agentAirtelFloat">0</span> UGX</p>
-        <p><strong>Bank / Other Float Left:</strong> <span id="agentBankFloat">0</span> UGX</p>
-        <p><strong>Total Deposits (Cash In):</strong> <span id="agentDepositsTotal">0</span> UGX</p>
-        <p><strong>Total Withdrawals (Cash Out):</strong> <span id="agentWithdrawsTotal">0</span> UGX</p>
-        <p><strong>Net Commission Profit (PIN):</strong> <span id="agentNetCommission">*** Locked (PIN) ***</span></p>
+      <!-- FILTER PILLS -->
+      <div class="filter-pills" id="salesFilterPills">
+        <button type="button" class="filter-pill active" onclick="setSalesFilter('ALL', this)">All Sales</button>
+        <button type="button" class="filter-pill" onclick="setSalesFilter('MOMO', this)">Mobile Money</button>
+        <button type="button" class="filter-pill" onclick="setSalesFilter('CASH', this)">Cash</button>
+        <button type="button" class="filter-pill" onclick="setSalesFilter('CARD', this)">Bank / Card</button>
       </div>
 
-      <div id="momoAgentForm" class="form-section hidden">
-        <label style="margin-top:0;">1. Select Transaction Type</label>
-        <input type="hidden" id="agentTxType" value="DEPOSIT">
-        <div class="pay-grid">
-          <div id="txOptDEPOSIT" class="pay-choice pay-selected" onclick="selectAgentTxType('DEPOSIT')">
-            <span class="pay-badge-cash">DEPOSIT</span><br>+Cash / -Float
-          </div>
-          <div id="txOptWITHDRAW" class="pay-choice" onclick="selectAgentTxType('WITHDRAW')">
-            <span class="pay-badge-airtel">WITHDRAW</span><br>-Cash / +Float
-          </div>
-          <div id="txOptAIRTIME" class="pay-choice" onclick="selectAgentTxType('AIRTIME')">
-            <span class="pay-badge-mtn">AIRTIME/DATA</span><br>+Cash / -Float
-          </div>
-          <div id="txOptUTILITY" class="pay-choice" onclick="selectAgentTxType('UTILITY')">
-            <span class="pay-badge-card">YAKA / NWSC</span><br>+Cash / -Float
-          </div>
-        </div>
-
-        <label>2. Select Network / Bank</label>
-        <select id="agentNetwork">
-          <option value="MTN">MTN MoMo</option>
-          <option value="AIRTEL">Airtel Money</option>
-          <option value="BANK">Agent Banking / PayWay</option>
-        </select>
-
-        <label>3. Customer Phone or Name (Optional)</label>
-        <input type="text" id="agentCustomerRef" placeholder="e.g. 0772123456 or Kato">
-
-        <label>4. Transaction Amount (UGX)</label>
-        <input type="number" id="agentTxAmount" placeholder="e.g. 50000">
-
-        <label>5. Commission Earned on This Transaction (UGX)</label>
-        <input type="number" id="agentTxCommission" placeholder="e.g. 500">
-
-        <button class="btn btn-green" onclick="recordAgentTransaction()">Save Transaction & Update Float</button>
+      <div class="section-row">
+        <h3 id="recentSalesHeading">Recent Sales</h3>
+        <span style="font-size:12px; font-weight:700; color:#1e3a8a; cursor:pointer;" onclick="toggleProfitView()">Profit (PIN)</span>
       </div>
 
-      <div id="standardSalesForm" class="form-section">
-        <div id="stockPickerWrapper">
-          <label id="lblPickStock">Pick Item from Stock (Auto-Deducts Quantity)</label>
-          <select id="saleStockSelect" onchange="autoFillSaleItem()">
-            <option value="CUSTOM">-- Or Type Item Name Below (Auto-Matches Stock) --</option>
-          </select>
+      <div id="salesCardsList"></div>
 
-          <div id="saleItemPreviewBox" class="hidden" style="margin:8px 0; padding:8px; background:#eff6ff; border-radius:8px; border:1px solid #bfdbfe;">
-            <img id="saleItemPreviewImg" class="item-thumb" src="" alt="Item Photo">
-            <strong id="saleItemPreviewText" style="color:#1e3a8a; font-size:13px;"></strong>
-          </div>
-        </div>
-
-        <div id="serviceQuickPresets" class="hidden" style="margin-bottom:8px;">
-          <label style="margin-top:0;" id="lblQuickPresets">Quick Tap Service / Product</label>
-          <div id="servicePresetButtons" class="portion-row"></div>
-        </div>
-
-        <label id="lblItemName">Item / Service Name</label>
-        <input type="text" id="itemName" list="saleStockSuggestions" oninput="matchTypedSaleItem()" placeholder="e.g. Sugar or White Star Soap">
-        <datalist id="saleStockSuggestions"></datalist>
-
-        <div id="serviceStaffWrapper" class="hidden">
-          <label>Staff / Attendant Name (Optional - Tracks Staff Performance)</label>
-          <input type="text" id="serviceStaffName" placeholder="e.g. Grace or Brian">
-        </div>
-
-        <div id="qtyAndPortionWrapper">
-          <label id="lblQtySold">Quantity or Portion Sold (e.g. 1, 0.5 Half, 0.25 Quarter)</label>
-          <div class="portion-row" id="portionButtonsRow">
-            <button type="button" class="portion-btn" onclick="setQuickPortion(1)">1 Full</button>
-            <button type="button" class="portion-btn" onclick="setQuickPortion(0.5)">1/2 Half (0.5)</button>
-            <button type="button" class="portion-btn" onclick="setQuickPortion(0.25)">1/4 Quarter (0.25)</button>
-            <button type="button" class="portion-btn" onclick="setQuickPortion(2)">2 Units</button>
-          </div>
-          <input type="number" id="saleQty" value="1" step="0.05" oninput="recalcSalePrice()">
-        </div>
-
-        <label id="lblSellPrice">Total Agreed Selling Price (UGX)</label>
-        <input type="number" id="itemAmount" placeholder="e.g. 5000">
-
-        <div id="costPriceWrapper">
-          <label id="lblCostPrice">Total Cost Price (UGX - Optional)</label>
-          <input type="number" id="itemCost" placeholder="e.g. 4200">
-        </div>
-
-        <label id="lblPayMethod">Payment Method</label>
-        <input type="hidden" id="payMethod" value="CASH">
-        <div class="pay-grid">
-          <div id="payOptCASH" class="pay-choice pay-selected" onclick="selectPaymentMethod('CASH')">
-            <span class="pay-badge-cash">CASH</span><br>Physical Cash
-          </div>
-          <div id="payOptMTN" class="pay-choice" onclick="selectPaymentMethod('MTN')">
-            <span class="pay-badge-mtn">MTN MoMo</span><br>Mobile Money
-          </div>
-          <div id="payOptAIRTEL" class="pay-choice" onclick="selectPaymentMethod('AIRTEL')">
-            <span class="pay-badge-airtel">AIRTEL</span><br>Airtel Money
-          </div>
-          <div id="payOptCARD" class="pay-choice" onclick="selectPaymentMethod('CARD')">
-            <span class="pay-badge-card">CARD / BANK</span><br>POS / Transfer
-          </div>
-        </div>
-
-        <button id="btnSaveSale" class="btn btn-green" onclick="recordSale()">Save Sale & Deduct Stock</button>
-      </div>
-
-      <table>
-        <thead>
-          <tr>
-            <th id="thSaleItem">Item & Time</th>
-            <th id="thSaleQty">Qty / Type</th>
-            <th id="thSalePay">Pay / Net</th>
-            <th id="thSaleAmt">Amount</th>
-            <th id="thSaleVoid">Void</th>
-          </tr>
-        </thead>
-        <tbody id="salesList"></tbody>
-      </table>
-
-      <button id="btnToggleProfit" class="btn btn-dark" onclick="toggleProfitView()">Show / Hide Owner Net Profit (PIN)</button>
+      <button type="button" class="btn" id="btnOpenNewSale" onclick="openNewEntrySheet()">+ New Sale</button>
     </div>
-    <!-- PAGE 2: SHOP STOCK, AGENT FLOAT OR POULTRY FLOCK -->
+    <!-- TAB 3: INVENTORY / FLOCK / FLOATS SCREEN -->
     <div id="pageStock" class="hidden">
-      <div class="page-title">
-        <svg class="title-icon" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
-        <span id="titlePageStock">Shop Stock & Shelf Value</span>
-        <button type="button" class="help-btn-inline no-print" onclick="togglePageHelp('STOCK')">? Help</button>
-      </div>
-      <div id="helpBoxSTOCK" class="help-card-box hidden no-print"></div>
-
-      <!-- POULTRY FLOCK & MORTALITY MANAGER (SHOWN ONLY FOR POULTRY) -->
-      <div id="poultryFlockManager" class="hidden">
-        <div class="form-section" style="border-left:4px solid #15803d;">
-          <h3 style="margin-top:0; color:#15803d;">Add Chicken Flock / Batch</h3>
-          <label>Select Chicken Breed / Purpose</label>
-          <select id="poultryBreedType">
-            <option value="BROILERS">Broilers (Meat Birds — 5 to 7 Weeks Cycle)</option>
-            <option value="LAYERS">Layers (Egg Production — 18+ Weeks to Lay)</option>
-            <option value="KROILERS">Kroilers / Sasso / Local Improved (Dual Purpose)</option>
-          </select>
-
-          <label>Flock / House Name</label>
-          <input type="text" id="poultryHouseName" placeholder="e.g. House A - December Broilers">
-
-          <label>Number of Chicks / Birds Started</label>
-          <input type="number" id="poultryStartCount" placeholder="e.g. 500">
-
-          <label>Total Cost of Chicks (UGX)</label>
-          <input type="number" id="poultryChickCost" placeholder="e.g. 1250000">
-
-          <label>Arrival / Hatch Date</label>
-          <input type="date" id="poultryStartDate">
-
-          <button type="button" class="btn btn-green" onclick="addPoultryFlock()">+ Save Flock & Generate Vaccine Schedule</button>
+      <div class="screen-header">
+        <div>
+          <h1 id="titlePageStock">Inventory</h1>
+          <p class="screen-subtitle" id="subPageStock">Track your stock levels</p>
         </div>
-
-        <div id="poultryFlocksList"></div>
+        <button type="button" class="pill-action-btn" onclick="togglePageHelp('STOCK')">? Help</button>
       </div>
+      <div id="helpBox_STOCK" class="hidden"></div>
 
-      <!-- MOBILE MONEY AGENT FLOAT SETUP (SHOWN ONLY FOR MOMO_AGENT) -->
-      <div id="agentFloatManager" class="form-section hidden" style="border-left:4px solid #eab308;">
-        <h3 style="margin-top:0; color:#854d0e;">Opening Cash & E-Float Capital</h3>
-        <p style="font-size:12px; color:#475569;">Enter your current Cash in Hand and E-Float balances when opening or adding capital:</p>
+      <!-- MOBILE MONEY AGENT FLOAT MANAGER (ONLY IN MOMO_AGENT MODE) -->
+      <div id="agentFloatManager" class="form-section hidden">
+        <h3 style="margin-top:0; color:#1e3a8a;">Opening Cash & E-Float Capital</h3>
         <label>Physical Cash in Drawer (UGX)</label>
         <input type="number" id="inputAgentCash" placeholder="e.g. 500000">
         <label>MTN MoMo Float Balance (UGX)</label>
@@ -319,221 +179,137 @@
         <button class="btn btn-green" onclick="saveAgentBalances()">Save Float & Cash Balances</button>
       </div>
 
-      <!-- STANDARD STOCK LEDGER -->
+      <!-- SALON / SERVICE STAFF PERFORMANCE VIEW (ONLY IN SERVICE MODE) -->
+      <div id="serviceStaffBoard" class="hidden">
+        <div class="hero-card">
+          <p class="hero-label">Today's Staff Performance</p>
+          <p class="hero-big-num" id="staffHeroTotal">UGX 0</p>
+          <div class="hero-sub-row">
+            <span id="staffHeroCount">0 Services Completed</span>
+            <span>By Attendant</span>
+          </div>
+        </div>
+        <div id="staffBreakdownCards"></div>
+      </div>
+
+      <!-- STANDARD INVENTORY & POULTRY FLOCK MANAGER -->
       <div id="standardStockManager">
-        <div id="emptyStockStarterBox" class="form-section hidden" style="background:#fefce8; border:1px dashed #eab308; text-align:center;">
-          <p style="margin:0 0 8px 0; font-size:12px; color:#713f12;">
-            <strong>New to DukaBook?</strong> Load 5 common Ugandan starter items so you can practice selling right away!
-          </p>
-          <button type="button" class="btn btn-dark" onclick="loadSampleStarterData()" style="margin-top:0;">+ Load 5 Sample Ugandan Items to Practice</button>
+        <div class="hero-card">
+          <p class="hero-label" id="stockHeroLabel">Total Items in Stock</p>
+          <p class="hero-big-num" id="stockHeroValue">0 units</p>
+          <div class="hero-sub-row">
+            <span id="stockHeroSubLeft">0 Product Types</span>
+            <span id="stockHeroSubRight">UGX 0 Stock Value</span>
+          </div>
         </div>
 
-        <div class="stat-card">
-          <p><strong id="lblStockCount">Total Products Listed:</strong> <span id="stockCount">0</span></p>
-          <p><strong id="lblStockVal">Total Expected Sales Value:</strong> <span id="stockExpectedValue">0</span> UGX</p>
+        <div id="emptySampleStarterBox" class="form-section hidden" style="text-align:center; border:1px dashed #1e3a8a;">
+          <strong style="color:#1e3a8a; font-size:13px;">Empty Shelf? Practice in 5 Seconds!</strong>
+          <p style="font-size:12px; color:#64748b; margin:4px 0 8px 0;">Load realistic Ugandan starter items or flocks to test right away.</p>
+          <button type="button" class="btn" onclick="loadSampleStarterData()" style="margin-top:0;">Load Sample Starter Data</button>
         </div>
 
-        <div id="stockAddedConfirm" class="alert-ok hidden" style="background:#dcfce7; color:#166534; border:1px solid #86efac; font-weight:bold;"></div>
+        <input type="text" class="search-box" id="searchStockInput" onkeyup="updateStockScreen()" placeholder="Search items...">
 
-        <div class="form-section">
-          <label id="lblBulkClass">Shop Class / Category</label>
-          <input type="text" id="bulkClass" list="classSuggestions" placeholder="Pick or type class (e.g. Food, Hardware)">
-          <datalist id="classSuggestions">
-            <option value="Food & Dry Goods">
-            <option value="Soap & Cleaning">
-            <option value="Drinks & Dairy">
-            <option value="Cement & Iron Sheets">
-            <option value="Nails, Wire & Paint">
-            <option value="Seeds & Agro-Inputs">
-            <option value="Stationery & Books">
-          </datalist>
-
-          <label id="lblBulkName">Item Name (Auto-detects existing items to prevent duplicates)</label>
-          <input type="text" id="bulkName" list="existingStockDatalist" oninput="checkExistingStockMatch()" placeholder="e.g. White Star Soap or Sugar">
-          <datalist id="existingStockDatalist"></datalist>
-          <div id="duplicateStockHint" class="hidden" style="margin:6px 0; padding:8px; background:#fef9c3; color:#854d0e; border:1px solid #fde047; border-radius:6px; font-size:12px;"></div>
-
-          <label>Measurement Unit (for Bulk / Portions)</label>
-          <select id="bulkUnit">
-            <option value="kg">Kilograms (kg) - e.g. Sack of Sugar / Nails</option>
-            <option value="Bar">Bars - e.g. Long Soap Bar cut into pieces</option>
-            <option value="Litre">Litres - e.g. Cooking Oil / Paint / Milk</option>
-            <option value="Bag">Bags / Sacks - e.g. Cement / Posho</option>
-            <option value="Metre">Metres / Sheets - e.g. Wire / Iron Sheets</option>
-            <option value="Piece">Pieces / Packets</option>
-          </select>
-
-          <label id="lblBulkQty">Quantity to Add in Stock (e.g. 50 kg or 25 Bars)</label>
-          <input type="number" id="bulkQty" step="0.5" placeholder="e.g. 50">
-
-          <label id="lblBulkCost">Buying Cost per 1 Full Unit (UGX)</label>
-          <input type="number" id="bulkCost" placeholder="e.g. 3800">
-
-          <label id="lblBulkPrice">Selling Price per 1 Full Unit (UGX)</label>
-          <input type="number" id="bulkPrice" placeholder="e.g. 4500">
-
-          <label>Take / Pick Item Photo (Optional - Auto-shows when selling)</label>
-          <input type="file" id="bulkPhotoInput" accept="image/*" capture="environment">
-
-          <button id="btnAddStock" class="btn" onclick="addBulkItem()">+ Add / Update Item in Stock</button>
+        <div class="filter-pills" id="stockFilterPills">
+          <button type="button" class="filter-pill active" onclick="setStockFilter('ALL', this)">All Items</button>
+          <button type="button" class="filter-pill" onclick="setStockFilter('IN_STOCK', this)">In Stock</button>
+          <button type="button" class="filter-pill" onclick="setStockFilter('LOW', this)">Low Stock</button>
         </div>
 
-        <div class="form-section">
-          <label id="lblSearchStock" style="margin-top:0;">Search or Filter Stock</label>
-          <input type="text" id="searchStockInput" onkeyup="updateStockScreen()" placeholder="Type item name to search...">
-          <select id="filterClass" onchange="updateStockScreen()" style="margin-top:8px;">
-            <option value="ALL">Show All Shop Classes</option>
-          </select>
+        <div class="section-row">
+          <h3 id="stockListHeading">Stock List</h3>
+          <span style="font-size:12px; font-weight:700; color:#1e3a8a;" id="stockLowCountBadge"></span>
         </div>
 
-        <table>
-          <thead>
-            <tr>
-              <th id="thStockItem">Item & Left</th>
-              <th id="thStockPrice">Price</th>
-              <th id="thStockManage">Manage</th>
-            </tr>
-          </thead>
-          <tbody id="stockList"></tbody>
-        </table>
+        <div id="poultryFlockList" class="hidden"></div>
+        <div id="stockCardsList"></div>
+
+        <button type="button" class="btn" id="btnOpenAddItem" onclick="openAddItemSheet()">+ Add Item</button>
       </div>
     </div>
-    <!-- PAGE 3: PRODUCTION BATCH OR POULTRY VACCINES -->
-    <div id="pageBatch" class="hidden">
-      <div class="page-title">
-        <svg class="title-icon" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
-        <span id="titlePageBatch">Step-by-Step Production Batch</span>
-        <button type="button" class="help-btn-inline no-print" onclick="togglePageHelp('BATCH')">? Help</button>
+    <!-- TAB 4: MABANJA / CUSTOMER CREDIT BOOK -->
+    <div id="pageDebt" class="hidden">
+      <div class="screen-header">
+        <div>
+          <h1 id="titlePageDebt">Mabanja</h1>
+          <p class="screen-subtitle">Track customer credit & WhatsApp reminders</p>
+        </div>
+        <button type="button" class="pill-action-btn" onclick="togglePageHelp('DEBTS')">? Help</button>
       </div>
-      <div id="helpBoxBATCH" class="help-card-box hidden no-print"></div>
+      <div id="helpBox_DEBTS" class="hidden"></div>
 
-      <!-- POULTRY VACCINATION & HEALTH SCHEDULE (SHOWN ONLY FOR POULTRY) -->
-      <div id="poultryVaccineManager" class="hidden">
-        <div class="visual-guide" style="background:#f0fdf4; border-color:#bbf7d0;">
-          <strong style="color:#15803d; display:block; margin-bottom:4px;">Uganda Poultry Vaccination & Health Tracker</strong>
-          <p style="margin:0; font-size:12px; color:#334155;">
-            Tap <strong>Mark Done</strong> as you administer each vaccine. Any vaccine or medicine cost you enter is automatically added to your flock expenses!
-          </p>
+      <div class="hero-card">
+        <p class="hero-label" id="lblTotalDebt">Total Unpaid Mabanja</p>
+        <p class="hero-big-num" id="totalDebt">UGX 0</p>
+        <div class="hero-sub-row">
+          <span id="debtCountLabel">0 Customers Owing</span>
+          <span>Tap Remind for WhatsApp</span>
+        </div>
+      </div>
+
+      <div class="section-row">
+        <h3>Customers Owing</h3>
+      </div>
+
+      <div id="debtCardsList"></div>
+
+      <button type="button" class="btn" onclick="openAddDebtSheet()">+ Record New Credit / Mabanja</button>
+    </div>
+
+    <!-- TAB 5: MORE (EXPENSES, CASH COUNT CHECK, REPORTS, BATCH/VACCINES & SETTINGS) -->
+    <div id="pageMore" class="hidden">
+      <div class="screen-header">
+        <div>
+          <h1 id="titlePageMore">More & Reports</h1>
+          <p class="screen-subtitle" id="subPageMore">Closing report, cash count & settings</p>
+        </div>
+        <button type="button" class="pill-action-btn" onclick="togglePageHelp('EXPENSES')">? Help</button>
+      </div>
+      <div id="helpBox_EXPENSES" class="hidden"></div>
+
+      <!-- POULTRY VACCINATION SCHEDULE (ONLY IN POULTRY MODE) -->
+      <div id="poultryVaccineManager" class="hidden" style="margin-bottom:14px;">
+        <div class="section-row">
+          <h3>Poultry Vaccination Schedule</h3>
         </div>
         <div id="poultryVaccineList"></div>
       </div>
 
-      <!-- STANDARD WORKSHOP BATCH MANAGER -->
-      <div id="standardBatchManager">
-        <div class="visual-guide">
-          <strong style="color:#5b21b6; display:block; margin-bottom:4px;">How Batch Production Works (Visual Guide)</strong>
-          <span class="step-pill step-done">1. Buy Raw Materials</span> &rarr;
-          <span class="step-pill step-done">2. Process Stages</span> &rarr;
-          <span class="step-pill step-current">3. Add Glue & Wrap</span> &rarr;
-          <span class="step-pill">4. Auto-Move to Stock</span>
-          <p style="margin:6px 0 0 0; color:#475569; font-size:11px;">
-            Every stage cost adds up automatically (with optional stage photos). When finished, total spend &divide; units made = <strong>Exact Unit Cost</strong> in Stock!
-          </p>
+      <!-- PRODUCTION BATCHES (ONLY IN WORKSHOP / RETAIL MODE) -->
+      <div id="standardBatchManager" style="margin-bottom:14px;">
+        <div class="section-row">
+          <h3>Step-by-Step Production Batches</h3>
+          <button type="button" class="mini-btn" onclick="openNewBatchSheet()">+ New Batch</button>
         </div>
-
-        <div class="form-section">
-          <label style="margin-top:0;">Step A: Save Your Standard Process Steps (One-Time Setup)</label>
-          <input type="text" id="templateName" placeholder="Process Name (e.g. Book Binding or Bakery Loaf)">
-          <input type="text" id="templateSteps" placeholder="Steps separated by commas (e.g. Buy Paper, Ruling, Counting, Sewing, Glue, Wrapping)">
-          <button class="btn btn-dark" onclick="saveProcessTemplate()">Save Process Template</button>
-        </div>
-
-        <div class="form-section">
-          <label style="margin-top:0;">Step B: Start a New Production Batch</label>
-          <select id="batchTemplateSelect" onchange="applyBatchTemplate()">
-            <option value="CUSTOM">-- Pick Saved Process Template (or Custom) --</option>
-          </select>
-
-          <label>Batch Product Name</label>
-          <input type="text" id="batchProductName" placeholder="e.g. 96-Page Counter Books">
-
-          <label>Target Quantity to Produce</label>
-          <input type="number" id="batchTargetQty" placeholder="e.g. 100">
-
-          <button id="btnStartBatch" class="btn btn-purple" onclick="startNewBatch()">Start Production Batch</button>
-        </div>
-
         <div id="batchContainer"></div>
       </div>
-    </div>
 
-    <!-- PAGE 4: MABANJA / BUILDER CREDIT BOOK -->
-    <div id="pageDebt" class="hidden">
-      <div class="page-title">
-        <svg class="title-icon" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-        <span id="titlePageDebt">Mabanja Customer Credit Book</span>
-        <button type="button" class="help-btn-inline no-print" onclick="togglePageHelp('DEBTS')">? Help</button>
-      </div>
-      <div id="helpBoxDEBTS" class="help-card-box hidden no-print"></div>
-
-      <div class="stat-card">
-        <p><strong id="lblTotalDebt">Total Unpaid Mabanja:</strong> <span id="totalDebt">0</span> UGX</p>
-        <p><strong id="lblDebtCount">Customers Owing:</strong> <span id="debtCount">0</span></p>
-      </div>
-
+      <!-- DAILY EXPENSES & CASH DRAWER COUNT CHECK -->
       <div class="form-section">
-        <label id="lblDebtorName">Customer / Contractor Name</label>
-        <input type="text" id="debtorName" placeholder="e.g. Kato Ivan">
-
-        <label id="lblDebtorPhone">Customer Phone (e.g. 0772123456)</label>
-        <input type="text" id="debtorPhone" placeholder="0772...">
-
-        <label id="lblDebtItem">Items / Site Details</label>
-        <input type="text" id="debtItem" placeholder="e.g. 2kg Sugar & Bread or Site B Cement">
-
-        <label id="lblDebtAmt">Total Amount Owed (UGX)</label>
-        <input type="number" id="debtAmount" placeholder="e.g. 14000">
-
-        <button id="btnAddDebt" class="btn" onclick="addDebt()">Save to Credit Book</button>
+        <div class="section-row" style="margin-top:0;">
+          <h3>Daily Cash Expenses</h3>
+          <strong style="color:#b91c1c; font-size:13px;">-<span id="expenseTotal">0</span> UGX</strong>
+        </div>
+        <div style="display:flex; gap:6px; margin-top:8px;">
+          <input type="text" id="expReason" placeholder="Reason (e.g. Lunch, Yaka, Feed)" style="flex:2;">
+          <input type="number" id="expAmount" placeholder="UGX" style="flex:1;">
+        </div>
+        <button id="btnAddExp" class="btn btn-red" onclick="addExpense()">+ Save Cash Expense</button>
+        <div id="expenseCardsList" style="margin-top:10px;"></div>
       </div>
 
-      <table>
-        <thead>
-          <tr>
-            <th>Customer & Date</th>
-            <th>Owed</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody id="debtList"></tbody>
-      </table>
-    </div>
-    <!-- PAGE 5: EXPENSES & BUSINESS-SPECIFIC CLOSING REPORT -->
-    <div id="pageExpenses" class="hidden">
-      <div class="page-title">
-        <svg class="title-icon" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
-        <span id="titlePageExp">Expenses & Daily Closing Report</span>
-        <button type="button" class="help-btn-inline no-print" onclick="togglePageHelp('EXPENSES')">? Help</button>
-      </div>
-      <div id="helpBoxEXPENSES" class="help-card-box hidden no-print"></div>
-
-      <div class="stat-card">
-        <p><strong id="lblExpTotal">Today's Cash Expenses:</strong> <span id="expenseTotal">0</span> UGX</p>
-        <p><small>Automatically deducted from Expected Cash in Drawer.</small></p>
+      <!-- CASH DRAWER RECONCILIATION ("COUNT CASH" CHECK) -->
+      <div class="form-section no-print" style="border-left:4px solid #1e3a8a;">
+        <h3 style="margin:0 0 4px 0; font-size:15px; color:#1e3a8a;">Cash Drawer Count Check</h3>
+        <p style="font-size:12px; color:#64748b; margin:0 0 8px 0;">Count the physical notes in your box to verify if your drawer is balanced:</p>
+        <div style="display:flex; gap:8px;">
+          <input type="number" id="countedCashInput" placeholder="Actual Cash Counted (UGX)" oninput="checkDrawerBalance()">
+        </div>
+        <div id="drawerBalanceResult" style="margin-top:8px; font-size:13px; font-weight:800; color:#1e3a8a;">Expected Cash: 0 UGX</div>
       </div>
 
-      <div class="form-section">
-        <label id="lblLogExp" style="margin-top:0;">Log Daily Cash Expense / Feed Purchase</label>
-        <input type="text" id="expReason" placeholder="Reason (e.g. 2 Bags Layers Mash, Yaka, Lunch)">
-        <input type="number" id="expAmount" placeholder="Cash Spent (UGX)">
-        <button id="btnAddExp" class="btn btn-red" onclick="addExpense()">Save Cash Expense</button>
-
-        <table>
-          <thead>
-            <tr>
-              <th>Expense & Time</th>
-              <th>Amount</th>
-            </tr>
-          </thead>
-          <tbody id="expenseList"></tbody>
-        </table>
-      </div>
-
-      <div class="page-title" style="margin-top:18px;">
-        <svg class="title-icon" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
-        <span>Daily Closing Report & Printing</span>
-      </div>
-
+      <!-- PRINTABLE CLOSING REPORT -->
       <div class="stat-card" id="printableReportCard" style="background:#ffffff; color:#000000; border:2px solid #1e293b;">
         <div style="text-align:center; margin-bottom:6px;">
           <img src="logo.png" class="brand-logo" alt="Opportunity Systems" style="width:52px; height:auto;">
@@ -545,6 +321,13 @@
         <p><strong>Closing Date & Time:</strong> <span id="reportDateLabel">--</span></p>
         <hr style="border:0; border-top:1px solid #000000; margin:8px 0;">
 
+        <div id="repPoultrySummary" class="hidden" style="margin-bottom:8px; padding-bottom:6px; border-bottom:1px dashed #000000;">
+          <p style="font-size:14px;"><strong>POULTRY FLOCK & EGG SUMMARY:</strong></p>
+          <p>• Live Flock Status: <span id="repPoultryAlive">0 Birds</span></p>
+          <p>• Eggs Collected Today: <span id="repPoultryEggs">0 Trays</span></p>
+          <p>• Feed Consumed Today: <span id="repPoultryFeed">0 Bags</span></p>
+        </div>
+
         <div id="repStandardSummary">
           <p style="font-size:15px;"><strong>1. NET SALES (After Expenses): <span id="repNetSalesFirst">0</span> UGX</strong></p>
           <p><strong>Total Revenue (Gross Day Sales):</strong> <span id="repTotalSales">0</span> UGX</p>
@@ -553,18 +336,10 @@
           <p>• Airtel Money Sales: <span id="repAirtelSales">0</span> UGX</p>
           <p>• Bank / Card Sales: <span id="repCardSales">0</span> UGX</p>
           <p><strong>Expected Cash in Drawer:</strong> <span id="repDrawerCash">0</span> UGX</p>
+          <p id="repCashCountRow"><strong>Actual Cash Counted:</strong> <span id="repCountedCash">Not counted</span></p>
           <p id="repShelfRow"><strong>Expected Sales on Shelf:</strong> <span id="repShelfSales">0</span> UGX</p>
           <p><strong>Total Unpaid Credit / Mabanja:</strong> <span id="repMabanja">0</span> UGX</p>
           <p><strong>True Net Profit (Owner PIN):</strong> <span id="repNetProfit">*** Locked ***</span></p>
-        </div>
-
-        <div id="repPoultrySummary" class="hidden">
-          <p style="font-size:15px;"><strong>1. POULTRY FARM SUMMARY (Net: <span id="repPoultryNet">0</span> UGX)</strong></p>
-          <p><strong>Gross Farm Sales (Eggs / Birds / Manure):</strong> <span id="repPoultryGross">0</span> UGX</p>
-          <p><strong>Live Birds Remaining:</strong> <span id="repPoultryLive">0</span> Birds (Mortality: <span id="repPoultryDead">0</span>)</p>
-          <p><strong>Eggs Collected Today:</strong> <span id="repPoultryEggs">0 Trays, 0 Eggs</span></p>
-          <p><strong>Expected Cash in Hand:</strong> <span id="repPoultryCash">0</span> UGX</p>
-          <p><strong>Unpaid Farm Credit / Mabanja:</strong> <span id="repPoultryMabanja">0</span> UGX</p>
         </div>
 
         <div id="repAgentSummary" class="hidden">
@@ -589,7 +364,7 @@
         <div id="repBestSellers" style="font-size:12px; font-weight:bold; margin-bottom:8px;">No records yet.</div>
 
         <hr style="border:0; border-top:1px solid #000000; margin:8px 0;">
-        <p style="margin-bottom:4px;"><strong>4. DAILY EXPENSES & FEED LOG (Total: -<span id="repExpenses">0</span> UGX):</strong></p>
+        <p style="margin-bottom:4px;"><strong>4. DAILY EXPENSES LOG (Total: -<span id="repExpenses">0</span> UGX):</strong></p>
         <table style="width:100%; border-collapse:collapse; font-size:12px; margin-top:4px;">
           <thead>
             <tr>
@@ -605,11 +380,7 @@
       </div>
       <button class="btn no-print" onclick="printClosingReport()">Print Daily Report / Save as PDF</button>
       <button class="btn btn-purple no-print" onclick="openMonthlyReport()">View / Print Full Month Report</button>
-      <button class="btn btn-dark no-print" onclick="downloadReportDocument()">Save Closing Report Document (.txt)</button>
-      <button class="btn btn-green no-print" onclick="sendWhatsAppReport()" style="background:#16a34a;">
-        <svg style="width:16px; height:16px; vertical-align:middle; margin-right:6px; fill:#ffffff;" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/></svg>
-        Send Closing Report to Owner WhatsApp
-      </button>
+      <button class="btn btn-green no-print" onclick="sendWhatsAppReport()" style="background:#16a34a;">Send Closing Report to Owner WhatsApp</button>
       <button class="btn btn-red no-print" onclick="closeDay()">Archive & Start New Day (Owner PIN)</button>
 
       <div id="monthlyReportCard" class="stat-card hidden" style="margin-top:14px; border:2px solid #000000; background:#ffffff; color:#000000;">
@@ -620,7 +391,7 @@
       </div>
 
       <div class="form-section no-print" style="margin-top:16px;">
-        <label style="margin-top:0;">Owner Profile, Business Type & Security</label>
+        <h3 style="margin:0 0 8px 0; font-size:15px; color:#1e3a8a;">Owner Profile & Business Type</h3>
         <select id="settingsBusinessType">
           <option value="RETAIL">Retail Shop / Duka / Mini-Supermarket</option>
           <option value="HARDWARE">Hardware Store & Agro-Input Shop</option>
@@ -629,35 +400,22 @@
           <option value="WORKSHOP">Workshop / Bakery / Bookbinding / Maker</option>
           <option value="SERVICE">Salon / Restaurant / Barbershop / Services</option>
         </select>
-        <input type="text" id="ownerNameInput" placeholder="Owner Full Name">
-        <input type="text" id="shopNameInput" placeholder="Shop / Farm / Business Name">
-        <input type="text" id="ownerPhoneInput" placeholder="Owner Phone / WhatsApp (e.g. 0772123456)">
-        <input type="password" id="newPinInput" maxlength="4" placeholder="New 4-Digit Owner PIN (Default: 1234)">
+        <input type="text" id="ownerNameInput" placeholder="Owner Full Name" style="margin-top:8px;">
+        <input type="text" id="shopNameInput" placeholder="Shop / Farm / Business Name" style="margin-top:8px;">
+        <input type="text" id="ownerPhoneInput" placeholder="Owner Phone / WhatsApp" style="margin-top:8px;">
+        <input type="password" id="newPinInput" maxlength="4" placeholder="New 4-Digit Owner PIN (Default: 1234)" style="margin-top:8px;">
         <button class="btn btn-dark" onclick="saveOwnerSettings()">Save Owner Settings</button>
       </div>
 
       <div class="form-section no-print">
-        <label style="margin-top:0;">Cloud Backup, Restore & Account Switch</label>
+        <h3 style="margin:0 0 8px 0; font-size:15px; color:#1e3a8a;">Cloud Backup, Switch & Support</h3>
         <button class="btn btn-green" onclick="triggerCloudBackup(true)">Sync Cloud Backup Now</button>
-        <button class="btn btn-purple" onclick="restoreFromCloud()">Restore Shop Data from Cloud</button>
+        <button class="btn btn-purple" onclick="restoreFromCloud()">Restore / Switch Business from Cloud</button>
         <button class="btn btn-dark" onclick="downloadBackup()">Export Backup File (.json)</button>
         <label style="font-weight:normal; font-size:12px; margin-top:8px;">Restore from saved backup file:</label>
         <input type="file" id="restoreFileInput" accept=".json" onchange="restoreBackup(event)">
-        <button class="btn btn-red" onclick="logoutShopAccount()" style="margin-top:10px;">Log Out / Switch Business Account (PIN)</button>
-      </div>
-      <div class="form-section no-print" style="border-left:4px solid #1e3a8a; background:#f8fafc;">
-        <label style="margin-top:0; color:#1e3a8a;">Opportunity Systems — Support Center & Guided Tour</label>
-        <p style="font-size:12px; color:#334155; margin:4px 0 10px 0;">
-          Want a quick refresher or personal assistance setting up your business or poultry farm?
-        </p>
-        <button class="btn" onclick="restartSpotlightTour()">Replay 3-Step Interactive Tour</button>
-        <button class="btn btn-green" onclick="contactSupportWhatsApp()" style="background:#16a34a;">Chat with Support on WhatsApp (+256 702 671 719)</button>
-        <button class="btn btn-dark" onclick="toggleSupportFaq()">View Quick User Guide & FAQ</button>
-        <div id="supportFaqBox" class="hidden" style="margin-top:10px; font-size:12px; color:#1e293b; background:#ffffff; padding:10px; border-radius:6px; border:1px solid #cbd5e1;">
-          <p style="margin:0 0 6px 0;"><strong>1. Chicken Rearing (Broilers, Layers & Kroilers):</strong><br>Pick <strong>Poultry & Chicken Rearing Farm</strong> in Settings to track live flock count, daily egg collection, mortality, feed bags, and automatic Uganda vaccination schedules.</p>
-          <p style="margin:0 0 6px 0;"><strong>2. Multiple Businesses on One Phone Number:</strong><br>You can register multiple businesses (e.g., Retail Shop + Poultry Farm) under the same phone number and tap which one to open when restoring.</p>
-          <p style="margin:0;"><strong>3. Offline Safety & Cloud Restore:</strong><br>Everything saves directly on your phone first and syncs to the cloud automatically whenever internet turns back on.</p>
-        </div>
+        <button class="btn" onclick="contactSupportWhatsApp()" style="background:#16a34a;">WhatsApp Support (+256 702 671 719)</button>
+        <button class="btn btn-red" onclick="logoutShopAccount()">Log Out / Reset App (PIN)</button>
       </div>
     </div>
   </div>
@@ -666,23 +424,250 @@
   <div style="text-align:center; font-size:11px; color:#475569; border-top:1px dashed #cbd5e1; margin-top:18px; padding:12px 8px 6px 8px; line-height:1.5;">
     <img src="logo.png" class="brand-logo" alt="Opportunity Systems" style="width:48px; height:auto; vertical-align:middle; margin-bottom:4px;"><br>
     <strong>&copy; 2026 Opportunity Systems. All Rights Reserved.</strong><br>
-    DukaBook Business Co-Manager • <strong>Version <span id="footerAppVersion">1.1</span></strong> • Kampala, Uganda<br>
+    DukaBook Business Co-Manager • <strong>Version <span id="footerAppVersion">2.0</span></strong> • Kampala, Uganda<br>
     Support & Inquiries: <strong>+256 702 671 719</strong> • WhatsApp Support Available
+  </div>
+</div>
+<!-- SLIDE-UP SHEET 1: NEW SALE / AGENT TX / SERVICE ENTRY -->
+<div id="newEntrySheet" class="sheet-overlay hidden no-print">
+  <div class="sheet-card">
+    <div class="sheet-header">
+      <h3 id="sheetEntryTitle">New Sale</h3>
+      <button type="button" class="sheet-close-btn" onclick="closeAllSheets()">✕</button>
+    </div>
+
+    <!-- MOBILE MONEY AGENT FORM -->
+    <div id="momoAgentForm" class="hidden">
+      <label style="margin-top:0;">1. Select Transaction Type</label>
+      <input type="hidden" id="agentTxType" value="DEPOSIT">
+      <div class="pay-grid">
+        <div id="txOptDEPOSIT" class="pay-choice pay-selected" onclick="selectAgentTxType('DEPOSIT')"><span class="pay-badge-cash">DEPOSIT</span><br>+Cash/-Float</div>
+        <div id="txOptWITHDRAW" class="pay-choice" onclick="selectAgentTxType('WITHDRAW')"><span class="pay-badge-airtel">WITHDRAW</span><br>-Cash/+Float</div>
+        <div id="txOptAIRTIME" class="pay-choice" onclick="selectAgentTxType('AIRTIME')"><span class="pay-badge-mtn">AIRTIME</span><br>+Cash/-Float</div>
+        <div id="txOptUTILITY" class="pay-choice" onclick="selectAgentTxType('UTILITY')"><span class="pay-badge-card">YAKA/NWSC</span><br>+Cash/-Float</div>
+      </div>
+      <label>2. Select Network / Bank</label>
+      <select id="agentNetwork">
+        <option value="MTN">MTN MoMo</option>
+        <option value="AIRTEL">Airtel Money</option>
+        <option value="BANK">Agent Banking / PayWay</option>
+      </select>
+      <label>3. Customer Phone or Name (Optional)</label>
+      <input type="text" id="agentCustomerRef" placeholder="e.g. 0772123456">
+      <label>4. Transaction Amount (UGX)</label>
+      <input type="number" id="agentTxAmount" placeholder="e.g. 50000">
+      <label>5. Commission Earned (UGX)</label>
+      <input type="number" id="agentTxCommission" placeholder="e.g. 500">
+      <button class="btn btn-green" onclick="recordAgentTransaction()">Save Transaction</button>
+    </div>
+
+    <!-- STANDARD / POULTRY / SERVICE SALE FORM -->
+    <div id="standardSalesForm">
+      <div id="stockPickerWrapper">
+        <label style="margin-top:0;" id="lblPickStock">Pick Item from Stock</label>
+        <select id="saleStockSelect" onchange="autoFillSaleItem()">
+          <option value="CUSTOM">-- Or Type Item Below --</option>
+        </select>
+        <div id="saleItemPreviewBox" class="hidden" style="margin:8px 0; padding:8px; background:#eff6ff; border-radius:8px;">
+          <strong id="saleItemPreviewText" style="color:#1e3a8a; font-size:12px;"></strong>
+        </div>
+      </div>
+
+      <div id="serviceQuickPresets" class="hidden">
+        <label style="margin-top:0;">Quick Tap Preset</label>
+        <div id="servicePresetButtons" class="portion-row"></div>
+      </div>
+
+      <label id="lblItemName">Item / Service Name</label>
+      <input type="text" id="itemName" list="saleStockSuggestions" oninput="matchTypedSaleItem()" placeholder="e.g. Maize Flour 5kg">
+      <datalist id="saleStockSuggestions"></datalist>
+
+      <div id="serviceStaffWrapper" class="hidden">
+        <label>Staff / Attendant Name</label>
+        <input type="text" id="serviceStaffName" placeholder="e.g. Grace or Brian">
+      </div>
+
+      <div id="qtyAndPortionWrapper">
+        <label id="lblQtySold">Quantity or Portion</label>
+        <div class="portion-row" id="portionButtonsRow">
+          <button type="button" class="portion-btn" onclick="setQuickPortion(1)">1 Full</button>
+          <button type="button" class="portion-btn" onclick="setQuickPortion(0.5)">1/2 Half</button>
+          <button type="button" class="portion-btn" onclick="setQuickPortion(0.25)">1/4 Quarter</button>
+          <button type="button" class="portion-btn" onclick="setQuickPortion(2)">2 Units</button>
+        </div>
+        <input type="number" id="saleQty" value="1" step="0.05" oninput="recalcSalePrice()">
+      </div>
+
+      <label id="lblSellPrice">Total Selling Price (UGX)</label>
+      <input type="number" id="itemAmount" placeholder="e.g. 14000">
+
+      <div id="costPriceWrapper">
+        <label id="lblCostPrice">Total Cost Price (UGX - Optional)</label>
+        <input type="number" id="itemCost" placeholder="e.g. 11000">
+      </div>
+
+      <label id="lblPayMethod">Payment Method</label>
+      <input type="hidden" id="payMethod" value="CASH">
+      <div class="pay-grid">
+        <div id="payOptCASH" class="pay-choice pay-selected" onclick="selectPaymentMethod('CASH')"><span class="pay-badge-cash">CASH</span><br>Cash</div>
+        <div id="payOptMTN" class="pay-choice" onclick="selectPaymentMethod('MTN')"><span class="pay-badge-mtn">MTN</span><br>MoMo</div>
+        <div id="payOptAIRTEL" class="pay-choice" onclick="selectPaymentMethod('AIRTEL')"><span class="pay-badge-airtel">AIRTEL</span><br>Money</div>
+        <div id="payOptCARD" class="pay-choice" onclick="selectPaymentMethod('CARD')"><span class="pay-badge-card">BANK</span><br>Card</div>
+      </div>
+
+      <button id="btnSaveSale" class="btn btn-green" onclick="recordSale()">Save Sale</button>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE-UP SHEET 2: ADD STOCK ITEM OR POULTRY FLOCK -->
+<div id="addItemSheet" class="sheet-overlay hidden no-print">
+  <div class="sheet-card">
+    <div class="sheet-header">
+      <h3 id="sheetItemTitle">Add Item to Inventory</h3>
+      <button type="button" class="sheet-close-btn" onclick="closeAllSheets()">✕</button>
+    </div>
+
+    <div id="poultryFlockFormWrap" class="hidden">
+      <label style="margin-top:0;">Flock / House Name</label>
+      <input type="text" id="poultryFlockName" placeholder="e.g. House 1 Broilers">
+      <label>Chicken Breed / Purpose</label>
+      <select id="poultryBirdType">
+        <option value="BROILER">Broilers (Meat — 6-8 Weeks)</option>
+        <option value="LAYER">Layers (Eggs — 18+ Weeks)</option>
+        <option value="KROILER">Kroilers / Sasso (Dual Purpose)</option>
+      </select>
+      <label>Number of Chicks Started</label>
+      <input type="number" id="poultryStartQty" placeholder="e.g. 300">
+      <label>Total Cost of Chicks (UGX)</label>
+      <input type="number" id="poultryChickCost" placeholder="e.g. 750000">
+      <label>Arrival / Hatch Date</label>
+      <input type="date" id="poultryStartDate">
+      <button class="btn btn-green" onclick="addPoultryFlock()">Save Chicken Flock</button>
+      <hr style="margin:14px 0; border:0; border-top:1px dashed #cbd5e1;">
+    </div>
+
+    <label style="margin-top:0;">Category / Class</label>
+    <input type="text" id="bulkClass" placeholder="e.g. Food & Dry Goods, Eggs & Trays">
+    <label>Item Name</label>
+    <input type="text" id="bulkName" list="existingStockDatalist" oninput="checkExistingStockMatch()" placeholder="e.g. Maize Flour 5kg">
+    <datalist id="existingStockDatalist"></datalist>
+    <div id="duplicateStockHint" class="hidden" style="margin:6px 0; padding:8px; background:#fef9c3; color:#854d0e; border-radius:6px; font-size:12px;"></div>
+    <label>Unit</label>
+    <select id="bulkUnit">
+      <option value="kg">Kilograms (kg)</option>
+      <option value="Bag">Bags / Sacks</option>
+      <option value="Tray">Trays (30 Eggs)</option>
+      <option value="Bird">Birds (Chicken)</option>
+      <option value="Litre">Litres</option>
+      <option value="Bar">Bars</option>
+      <option value="Piece">Pieces / Packets</option>
+    </select>
+    <label>Quantity to Add</label>
+    <input type="number" id="bulkQty" step="0.5" placeholder="e.g. 34">
+    <label>Buying Cost per 1 Unit (UGX)</label>
+    <input type="number" id="bulkCost" placeholder="e.g. 6000">
+    <label>Selling Price per 1 Unit (UGX)</label>
+    <input type="number" id="bulkPrice" placeholder="e.g. 7000">
+    <label>Photo (Optional)</label>
+    <input type="file" id="bulkPhotoInput" accept="image/*" capture="environment">
+    <button id="btnAddStock" class="btn" onclick="addBulkItem()">Save to Stock</button>
+  </div>
+</div>
+
+<!-- SLIDE-UP SHEET 3: ADD MABANJA / DEBT -->
+<div id="addDebtSheet" class="sheet-overlay hidden no-print">
+  <div class="sheet-card">
+    <div class="sheet-header">
+      <h3>Record Customer Credit (Mabanja)</h3>
+      <button type="button" class="sheet-close-btn" onclick="closeAllSheets()">✕</button>
+    </div>
+    <label style="margin-top:0;">Customer Name</label>
+    <input type="text" id="debtorName" placeholder="e.g. Kato Ivan">
+    <label>Customer Phone (For WhatsApp Reminder)</label>
+    <input type="tel" id="debtorPhone" placeholder="e.g. 0772123456">
+    <label>Items Taken</label>
+    <input type="text" id="debtItem" placeholder="e.g. 2 bags Cement">
+    <label>Total Amount Owed (UGX)</label>
+    <input type="number" id="debtAmount" placeholder="e.g. 64000">
+    <button class="btn" onclick="addDebt()">Save to Mabanja Book</button>
+  </div>
+</div>
+
+<!-- SLIDE-UP SHEET 4: ADD NEW BUSINESS UNDER SAME PHONE -->
+<div id="addBusinessSheet" class="sheet-overlay hidden no-print">
+  <div class="sheet-card">
+    <div class="sheet-header">
+      <h3>Add Another Business</h3>
+      <button type="button" class="sheet-close-btn" onclick="closeAllSheets()">✕</button>
+    </div>
+    <p style="font-size:12px; color:#64748b; margin-top:0;">Your current business is backed up under <strong><span id="currentPhonePreview"></span></strong>. Create a separate ledger for another location or venture:</p>
+    <label>Business Type</label>
+    <select id="newBizType">
+      <option value="RETAIL">Retail Shop / Duka / Mini-Supermarket</option>
+      <option value="HARDWARE">Hardware Store & Agro-Input Shop</option>
+      <option value="MOMO_AGENT">Mobile Money & Agent Banking Kiosk</option>
+      <option value="POULTRY">Poultry & Chicken Rearing Farm</option>
+      <option value="WORKSHOP">Workshop / Bakery / Maker</option>
+            <option value="SERVICE">Salon / Restaurant / Services</option>
+    </select>
+    <label>New Business / Branch Name</label>
+    <input type="text" id="newBizName" placeholder="e.g. Kira Trading Centre Branch">
+    <button class="btn btn-green" onclick="createAdditionalBusiness()">Create & Open Business</button>
+  </div>
+</div>
+
+<!-- SLIDE-UP SHEET 5: NEW BATCH -->
+<div id="newBatchSheet" class="sheet-overlay hidden no-print">
+  <div class="sheet-card">
+    <div class="sheet-header">
+      <h3>Start Production Batch</h3>
+      <button type="button" class="sheet-close-btn" onclick="closeAllSheets()">✕</button>
+    </div>
+    <label style="margin-top:0;">Product Name</label>
+    <input type="text" id="batchProductName" placeholder="e.g. 96-Page Counter Books">
+    <label>Target Quantity</label>
+    <input type="number" id="batchTargetQty" placeholder="e.g. 100">
+    <label>Stage Steps (Comma Separated)</label>
+    <input type="text" id="batchCustomSteps" value="Buy Materials, Processing, Packaging">
+    <button class="btn btn-purple" onclick="startNewBatch()">Start Batch</button>
+  </div>
+</div>
+
+<!-- DUKABOOK CLOUD RESTORE & BUSINESS SWITCHER MODAL -->
+<div id="dukabookRestoreModal" class="sheet-overlay hidden no-print">
+  <div class="sheet-card" style="border-top:4px solid #1e3a8a;">
+    <div style="text-align:center; margin-bottom:8px;">
+      <img src="logo.png" class="brand-logo" alt="DukaBook" style="width:48px; height:auto;">
+      <h3 style="margin:4px 0 2px 0; color:#1e3a8a;">Your Cloud Businesses</h3>
+      <p style="margin:0; font-size:12px; color:#64748b;">Powered by Opportunity Systems</p>
+    </div>
+    <div id="restoreStepPhone">
+      <label style="margin-top:8px;">Registered Phone Number</label>
+      <input type="tel" id="restorePhoneInput" placeholder="e.g. 0702671719">
+      <button class="btn btn-green" onclick="searchCloudBusinesses()">Find My Businesses</button>
+    </div>
+    <div id="restoreStepPick" class="hidden" style="margin-top:10px;">
+      <p style="font-size:13px; font-weight:bold; color:#1e293b; margin:0 0 8px 0;">Tap a business to switch to it:</p>
+      <div id="restoreBusinessButtons"></div>
+    </div>
+    <div id="restoreModalMsg" style="font-size:12px; color:#dc2626; font-weight:bold; margin-top:8px; text-align:center;"></div>
+    <button class="btn btn-red" onclick="closeRestoreModal()" style="margin-top:10px;">Close</button>
   </div>
 </div>
 
 <!-- OWNER ADMIN MONITOR -->
-<div id="adminModalBox" class="form-section hidden no-print" style="margin: 16px; border: 2px solid #1e3a8a; background: #f8fafc;">
+<div id="adminModalBox" class="form-section hidden no-print" style="margin: 16px; border: 2px solid #1e3a8a;">
   <h3 style="margin-top:0; color:#1e3a8a;">Opportunity Systems — Owner Admin Monitor</h3>
   <p><strong>Total Registered Businesses:</strong> <span id="adminTotalShops">0</span></p>
-  <table>
+  <table style="width:100%; border-collapse:collapse; font-size:12px;">
     <thead>
       <tr>
-        <th>Business & Owner</th>
-        <th>Phone</th>
-        <th>Stock</th>
-        <th>Sales (UGX)</th>
-        <th>Last Active</th>
+        <th style="border:1px solid #cbd5e1; padding:6px;">Business & Owner</th>
+        <th style="border:1px solid #cbd5e1; padding:6px;">Phone</th>
+        <th style="border:1px solid #cbd5e1; padding:6px;">Stock</th>
+        <th style="border:1px solid #cbd5e1; padding:6px;">Sales (UGX)</th>
+        <th style="border:1px solid #cbd5e1; padding:6px;">Last Active</th>
       </tr>
     </thead>
     <tbody id="adminShopsTable"></tbody>
@@ -690,31 +675,31 @@
   <button class="btn btn-red" onclick="closeAdminView()" style="margin-top:10px;">Close Admin View</button>
 </div>
 
-<!-- DUKABOOK BRANDED CLOUD RESTORE MODAL -->
-<div id="dukabookRestoreModal" class="hidden no-print" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15,23,42,0.75); z-index:9999; padding:16px; box-sizing:border-box; overflow-y:auto;">
-  <div class="form-section" style="max-width:420px; margin:40px auto; background:#ffffff; border:2px solid #1e3a8a; border-radius:12px; padding:16px; box-shadow:0 10px 25px rgba(0,0,0,0.3);">
-    <div style="text-align:center; margin-bottom:8px;">
-      <img src="logo.png" class="brand-logo" alt="DukaBook" style="width:48px; height:auto;">
-      <h3 style="margin:4px 0 2px 0; color:#1e3a8a;">DukaBook Cloud Restore</h3>
-      <p style="margin:0; font-size:12px; color:#475569;">Powered by Opportunity Systems</p>
-    </div>
-
-    <div id="restoreStepPhone">
-      <label style="margin-top:8px;">Enter Your Registered Phone Number</label>
-      <input type="tel" id="restorePhoneInput" placeholder="e.g. 0702671719">
-      <button class="btn btn-green" onclick="searchCloudBusinesses()">Find My Businesses</button>
-    </div>
-
-    <div id="restoreStepPick" class="hidden" style="margin-top:10px;">
-      <p style="font-size:13px; font-weight:bold; color:#1e293b; margin:0 0 8px 0;">Tap the business you want to open:</p>
-      <div id="restoreBusinessButtons"></div>
-    </div>
-
-    <div id="restoreModalMsg" style="font-size:12px; color:#dc2626; font-weight:bold; margin-top:8px; text-align:center;"></div>
-    <button class="btn btn-red" onclick="closeRestoreModal()" style="margin-top:10px;">Cancel</button>
-  </div>
-</div>
+<!-- FIXED 5-TAB BOTTOM NAVIGATION BAR -->
+<nav id="bottomNavBar" class="bottom-nav no-print hidden">
+  <button id="bnavHOME" class="bnav-btn active" onclick="openPage('HOME')">
+    <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+    <span id="lblNavHome">Home</span>
+  </button>
+  <button id="bnavSALES" class="bnav-btn" onclick="openPage('SALES')">
+    <svg viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+    <span id="lblNavSales">Sales</span>
+  </button>
+  <button id="bnavSTOCK" class="bnav-btn" onclick="openPage('STOCK')">
+    <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+    <span id="lblNavStock">Stock</span>
+  </button>
+  <button id="bnavDEBTS" class="bnav-btn" onclick="openPage('DEBTS')">
+    <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+    <span id="lblNavDebts">Mabanja</span>
+  </button>
+  <button id="bnavMORE" class="bnav-btn" onclick="openPage('MORE')">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg>
+    <span id="lblNavMore">More</span>
+  </button>
+</nav>
 
 <script src="app.js"></script>
 </body>
 </html>
+
