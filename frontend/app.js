@@ -1,5 +1,5 @@
 const API_BASE = "https://dukabook.onrender.com/api";
-const APP_VERSION = "1.5";
+const APP_VERSION = "1.7";
 
 let sales = JSON.parse(localStorage.getItem("shopSales")) || [];
 let debts = JSON.parse(localStorage.getItem("shopDebts")) || [];
@@ -13,6 +13,9 @@ let agentBalances = JSON.parse(localStorage.getItem("shopAgentBalances")) || {
   airtel: 0,
   bank: 0
 };
+let poultryFlocks = JSON.parse(localStorage.getItem("shopPoultryFlocks")) || [];
+let poultryEggsCollected = parseInt(localStorage.getItem("shopPoultryEggsCollected")) || 0;
+let poultryFeedBagsUsed = parseFloat(localStorage.getItem("shopPoultryFeedBagsUsed")) || 0;
 let templates = JSON.parse(localStorage.getItem("shopBatchTemplates")) || [
   { name: "Book Binding Standard", steps: ["Buy Papers", "Ruling", "Counting", "Sewing", "Binding Glue", "Wrapping"] }
 ];
@@ -24,8 +27,9 @@ let businessType = localStorage.getItem("shopBusinessType") || "RETAIL";
 let ownerPin = localStorage.getItem("shopOwnerPin") || "1234";
 let currentLang = localStorage.getItem("dukabookLang") || "EN";
 let hasPendingSync = localStorage.getItem("dukabookPendingSync") === "true";
+let tourStep = parseInt(localStorage.getItem("dukabookTourStep") || "1");
+let tourDismissed = localStorage.getItem("dukabookTourDismissed") === "true";
 let showProfit = false;
-
 let activeDateKey = localStorage.getItem("dukabookActiveDateKey") || new Date().toDateString();
 let dayOpeningStamp = localStorage.getItem("dukabookOpeningStamp") || "";
 
@@ -73,8 +77,12 @@ function checkAutomaticNewDay() {
     }
     sales = [];
     expenses = [];
+    poultryEggsCollected = 0;
+    poultryFeedBagsUsed = 0;
     localStorage.setItem("shopSales", JSON.stringify(sales));
     localStorage.setItem("shopExpenses", JSON.stringify(expenses));
+    localStorage.setItem("shopPoultryEggsCollected", "0");
+    localStorage.setItem("shopPoultryFeedBagsUsed", "0");
     activeDateKey = todayKey;
     dayOpeningStamp = getCurrentDateTime();
     localStorage.setItem("dukabookActiveDateKey", activeDateKey);
@@ -121,7 +129,7 @@ const LANG_DICT = {
     regType: "Select Your Business Type (Tailors Your Screen & Reports)",
     regName: "Your Full Name",
     regPhone: "Your Phone Number (WhatsApp / MoMo)",
-    regShop: "Your Shop / Business Name",
+    regShop: "Your Shop / Farm / Business Name",
     startApp: "Save & Open My DukaBook",
     restoreWelcome: "Already Registered? Restore from Cloud",
     navSales: "Sales",
@@ -183,7 +191,7 @@ const LANG_DICT = {
     regType: "Londa Ekika kya Bizinensi yo",
     regName: "Amannya go gonna",
     regPhone: "Ennamba y'essimu yo (WhatsApp / MoMo)",
-    regShop: "Erinnya ly'Edduuka / Bizinensi yo",
+    regShop: "Erinnya ly'Edduuka / Ffaamu / Bizinensi yo",
     startApp: "Tereka & Ggulawo DukaBook",
     restoreWelcome: "Wewandiisa Dda? Komyawo Ebintu mu Cloud",
     navSales: "Okutunda",
@@ -195,7 +203,7 @@ const LANG_DICT = {
     cashDrawer: "Ssente ezisuubirwa mu Ddrowa:",
     totalSales: "Okutunda kwonna okw'Olunaku:",
     shelfSales: "Ssente ezisuubirwa mu Bintu ebisigadde:",
-    netProfit: "Amagoba ga Nannyini Dduuka:",
+    netProfit: "Amagoba ga Nannyini Bizinensi:",
     pickStock: "Londa Ekintu mu Stock (Kikendeeza obungi kyokka)",
     itemName: "Erinnya ly'Ekintu oba Omulimu",
     qtySold: "Obungi oba Ekitundu (1, 0.5 Kitundu, 0.25 Kota)",
@@ -239,25 +247,193 @@ const LANG_DICT = {
     addExp: "Tereka Ssente ezisaasaanyiziddwa"
   }
 };
+
+const HELP_GUIDES = {
+  SALES: {
+    EN: "<strong>How Daily Sales Works:</strong><br>1. Pick an item from Stock (or tap a quick preset) and choose the portion (1, ½, ¼).<br>2. Tap Cash, MTN MoMo, Airtel, or Card.<br>3. Tap Save—your drawer and stock update automatically!",
+    LUG: "<strong>Engeri Okutunda gye Kukola:</strong><br>1. Londa ekintu mu Stock oba nyiga ku kipimo (1, ½, ¼).<br>2. Londa engeri y'okusasula (Cash, MTN MoMo, Airtel, oba Card).<br>3. Nyiga Tereka—ddrowa yo ne stock byekola byokka!"
+  },
+  STOCK: {
+    EN: "<strong>How Stock & Flock Management Works:</strong><br>1. Add your items, prices, or poultry flocks once.<br>2. If you type an existing item name, DukaBook adds onto it without duplicating.<br>3. Empty shelf? Tap <strong>Load Sample Starter Data</strong> to practice!",
+    LUG: "<strong>Engeri y'Okuteeka Ebintu mu Stock:</strong><br>1. Wandiika ebintu byo n'emiwendo gyabyo omulundi gumu.<br>2. Bw'owandiika ekintu ekiriko dda, DukaBook ekyongerako obungi bwokka.<br>3. Nyiga <strong>Load Sample Starter Data</strong> okwegezaamu amangu!"
+  },
+  BATCH: {
+    EN: "<strong>How Production & Vaccines Work:</strong><br>1. Makers track raw materials and stage costs before moving finished goods to Stock.<br>2. Poultry farmers view automatic Uganda vaccine schedules and mark doses done.",
+    LUG: "<strong>Okukola Ebintu & Okugema Enkoko:</strong><br>1. Abakola ebintu bawandiika ssente za buli mutendera.<br>2. Abalunzi b'enkoko balaba ennaku z'okugema (Newcastle, Gumboro) ne bateekako akabonero nga biwedde."
+  },
+  DEBTS: {
+    EN: "<strong>How Mabanja (Customer Credit) Works:</strong><br>1. Record any customer who takes goods or services on credit.<br>2. When they pay (in full or part), tap <strong>Pay</strong>—DukaBook automatically adds the cash into today's drawer!",
+    LUG: "<strong>Engeri y'Ekitabo ky'Amabanja:</strong><br>1. Wandiika kasitoma atutte ebintu ku bbanja.<br>2. Bw'asasula (byonna oba kitundu), nyiga <strong>Pay</strong>—ssente zigenda butereevu mu ddrowa ya leero!"
+  },
+  EXPENSES: {
+    EN: "<strong>How Expenses & Closing Reports Work:</strong><br>1. Log cash spent on lunch, boda, feed, or yaka—it deducts from Expected Cash in Drawer.<br>2. Print your black-and-white report or send it to Owner WhatsApp with one tap.",
+    LUG: "<strong>Ebisasaanyiziddwa & Alipoota y'Olunaku:</strong><br>1. Wandiika ssente ezivudde mu ddrowa (emmere, boda, emmere y'enkoko).<br>2. Kuba alipoota ku kyapa oba giweereze ku WhatsApp ya nannyini bizinensi!"
+  }
+};
+function toggleSectionHelp(sectionKey) {
+  let boxId = "helpBox_" + sectionKey;
+  let box = document.getElementById(boxId);
+  if (box) {
+    if (box.classList.contains("hidden")) {
+      let guideObj = HELP_GUIDES[sectionKey] || HELP_GUIDES.SALES;
+      box.innerHTML = currentLang === "LUG" ? guideObj.LUG : guideObj.EN;
+      box.classList.remove("hidden");
+    } else {
+      box.classList.add("hidden");
+    }
+  }
+}
+
+function updateSpotlightCoach() {
+  let banner = document.getElementById("spotlightCoachBanner");
+  let titleEl = document.getElementById("coachStepTitle");
+  let descEl = document.getElementById("coachStepDesc");
+  let tabSales = document.getElementById("tabSales");
+  let tabStock = document.getElementById("tabStock");
+  let tabExpenses = document.getElementById("tabExpenses");
+
+  if (tabSales) tabSales.classList.remove("tour-glow");
+  if (tabStock) tabStock.classList.remove("tour-glow");
+  if (tabExpenses) tabExpenses.classList.remove("tour-glow");
+
+  if (!banner || tourDismissed || ownerName === "") {
+    if (banner) banner.classList.add("hidden");
+  } else {
+    banner.classList.remove("hidden");
+    if (tourStep === 1) {
+      if (businessType === "SERVICE") {
+        tourStep = 2;
+        localStorage.setItem("dukabookTourStep", "2");
+      } else {
+        titleEl.innerText = currentLang === "LUG" ? "Omutendera 1 ku 3: Teeka Ebintu mu Stock" : "Step 1 of 3: Add Your First Stock / Flock";
+        descEl.innerText = currentLang === "LUG" ? "Nyiga ku 'Ebintu' (Stock) wansi okuteekamu ebintu byo oba okwegezaamu." : "Tap the glowing Stock / Flock tab below to add your first item (or load sample data to practice).";
+        if (tabStock) tabStock.classList.add("tour-glow");
+      }
+    }
+    if (tourStep === 2) {
+      titleEl.innerText = currentLang === "LUG" ? "Omutendera 2 ku 3: Wandiika Okutunda" : "Step 2 of 3: Record Your First Sale";
+      descEl.innerText = currentLang === "LUG" ? "Nyiga ku 'Okutunda' (Sales) owandiike ky'otunze olabe ssente bwe zigenda mu ddrowa." : "Tap the glowing Sales tab, pick an item, and tap Save to watch your drawer update automatically.";
+      if (tabSales) tabSales.classList.add("tour-glow");
+    }
+    if (tourStep === 3) {
+      titleEl.innerText = currentLang === "LUG" ? "Omutendera 3 ku 3: Laba Alipoota y'Olunaku" : "Step 3 of 3: Check Your Closing Report";
+      descEl.innerText = currentLang === "LUG" ? "Nyiga ku 'Ebisasaanyiziddwa' (Expenses) olabe alipoota yo n'okugiweereza ku WhatsApp!" : "Tap the glowing Expenses tab to view your printable Closing Report and WhatsApp summary!";
+      if (tabExpenses) tabExpenses.classList.add("tour-glow");
+    }
+  }
+}
+
+function advanceTourTo(nextStepNum) {
+  if (!tourDismissed && tourStep < nextStepNum) {
+    tourStep = nextStepNum;
+    localStorage.setItem("dukabookTourStep", String(tourStep));
+    updateSpotlightCoach();
+  }
+}
+
+function dismissSpotlightTour() {
+  tourDismissed = true;
+  localStorage.setItem("dukabookTourDismissed", "true");
+  updateSpotlightCoach();
+}
+
+function restartSpotlightTour() {
+  tourDismissed = false;
+  tourStep = 1;
+  localStorage.setItem("dukabookTourDismissed", "false");
+  localStorage.setItem("dukabookTourStep", "1");
+  openPage("STOCK");
+  updateSpotlightCoach();
+}
+
+function loadSampleStarterData() {
+  if (businessType === "POULTRY") {
+    if (poultryFlocks.length === 0) {
+      poultryFlocks.push({
+        id: Date.now(),
+        name: "Batch A — Broilers (Starter)",
+        birdType: "BROILER",
+        startQty: 300,
+        aliveQty: 296,
+        deadQty: 4,
+        chickCost: 750000,
+        feedCost: 420000,
+        medCost: 65000,
+        startDate: new Date(Date.now() - 14 * 86400000).toISOString().split("T")[0],
+        doneVaccines: ["Day 1: Marek's & IB", "Day 7: Newcastle (Lasota)"]
+      });
+      poultryFlocks.push({
+        id: Date.now() + 1,
+        name: "House 2 — Isa Brown Layers",
+        birdType: "LAYER",
+        startQty: 500,
+        aliveQty: 492,
+        deadQty: 8,
+        chickCost: 2250000,
+        feedCost: 1850000,
+        medCost: 140000,
+        startDate: new Date(Date.now() - 145 * 86400000).toISOString().split("T")[0],
+        doneVaccines: ["Day 1: Marek's & IB", "Day 7: Newcastle (Lasota)", "Day 14: Gumboro (IBD)", "Week 3: Newcastle Booster", "Week 6: Fowl Pox"]
+      });
+      localStorage.setItem("shopPoultryFlocks", JSON.stringify(poultryFlocks));
+    }
+    if (stocks.length === 0) {
+      stocks = [
+        { category: "Eggs & Trays", name: "Tray of Fresh Eggs (30 Eggs)", unit: "Tray", qty: 24, cost: 9500, price: 12000, photo: "" },
+        { category: "Broiler Chicken", name: "Dressed Broiler Chicken", unit: "Bird", qty: 45, cost: 11000, price: 15000, photo: "" },
+        { category: "Farm By-Products", name: "Chicken Manure (50kg Sack)", unit: "Bag", qty: 18, cost: 2000, price: 8000, photo: "" }
+      ];
+      localStorage.setItem("shopStocks", JSON.stringify(stocks));
+    }
+  } else if (businessType === "HARDWARE") {
+    stocks = [
+      { category: "Cement & Iron Sheets", name: "Tororo Cement (50kg)", unit: "Bag", qty: 40, cost: 29500, price: 32000, photo: "" },
+      { category: "Nails, Wire & Paint", name: "Roofing Nails (4-inch)", unit: "kg", qty: 50, cost: 6500, price: 8500, photo: "" },
+      { category: "Nails, Wire & Paint", name: "Sadolin Silk Vinyl Paint (4L)", unit: "Tin", qty: 12, cost: 48000, price: 56000, photo: "" }
+    ];
+    localStorage.setItem("shopStocks", JSON.stringify(stocks));
+  } else {
+    stocks = [
+      { category: "Food & Dry Goods", name: "Kakira Sugar (Sack)", unit: "kg", qty: 50, cost: 3800, price: 4500, photo: "" },
+      { category: "Soap & Cleaning", name: "White Star Bar Soap", unit: "Bar", qty: 25, cost: 3400, price: 4000, photo: "" },
+      { category: "Food & Dry Goods", name: "Fortune Cooking Oil", unit: "Litre", qty: 20, cost: 7200, price: 8500, photo: "" },
+      { category: "Food & Dry Goods", name: "Super Posho Grade 1", unit: "kg", qty: 60, cost: 2100, price: 2600, photo: "" }
+    ];
+    localStorage.setItem("shopStocks", JSON.stringify(stocks));
+  }
+  markDataChanged();
+  updateStockScreen();
+  updateSalesScreen();
+  advanceTourTo(2);
+  alert("Sample starter items loaded! You can now practice recording a sale or edit their prices anytime.");
+}
 function applyBusinessTypeUI() {
   let d = LANG_DICT[currentLang] || LANG_DICT.EN;
   let tabStock = document.getElementById("tabStock");
   let tabBatch = document.getElementById("tabBatch");
   let navSales = document.getElementById("navTxtSales");
   let navStock = document.getElementById("navTxtStock");
+  let navBatch = document.getElementById("navTxtBatch");
   let navDebt = document.getElementById("navTxtDebt");
   let titleSales = document.getElementById("titlePageSales");
   let titleStock = document.getElementById("titlePageStock");
+  let titleBatch = document.getElementById("titlePageBatch");
   let titleDebt = document.getElementById("titlePageDebt");
   let btnSaveSale = document.getElementById("btnSaveSale");
 
   let stdStats = document.getElementById("standardSalesStats");
   let agentStats = document.getElementById("momoAgentStats");
+  let poultryStats = document.getElementById("poultrySalesStats");
   let stdForm = document.getElementById("standardSalesForm");
   let agentForm = document.getElementById("momoAgentForm");
+  let poultryEggForm = document.getElementById("poultryEggLogForm");
 
   let stdStockMgr = document.getElementById("standardStockManager");
   let agentFloatMgr = document.getElementById("agentFloatManager");
+  let poultryFlockMgr = document.getElementById("poultryFlockManager");
+
+  let stdBatchMgr = document.getElementById("standardBatchManager");
+  let poultryVaccineMgr = document.getElementById("poultryVaccineManager");
 
   let stockPicker = document.getElementById("stockPickerWrapper");
   let servicePresets = document.getElementById("serviceQuickPresets");
@@ -271,10 +447,16 @@ function applyBusinessTypeUI() {
   tabBatch.classList.remove("hidden");
   stdStats.classList.remove("hidden");
   agentStats.classList.add("hidden");
+  if (poultryStats) poultryStats.classList.add("hidden");
   stdForm.classList.remove("hidden");
   agentForm.classList.add("hidden");
+  if (poultryEggForm) poultryEggForm.classList.add("hidden");
   stdStockMgr.classList.remove("hidden");
   agentFloatMgr.classList.add("hidden");
+  if (poultryFlockMgr) poultryFlockMgr.classList.add("hidden");
+  if (stdBatchMgr) stdBatchMgr.classList.remove("hidden");
+  if (poultryVaccineMgr) poultryVaccineMgr.classList.add("hidden");
+
   stockPicker.classList.remove("hidden");
   servicePresets.classList.add("hidden");
   serviceStaff.classList.add("hidden");
@@ -282,7 +464,27 @@ function applyBusinessTypeUI() {
   costWrap.classList.remove("hidden");
   shelfRow.classList.remove("hidden");
 
-  if (businessType === "MOMO_AGENT") {
+  if (businessType === "POULTRY") {
+    navSales.innerText = "Farm Sales";
+    navStock.innerText = "Flock & Feed";
+    navBatch.innerText = "Vaccines";
+    titleSales.innerText = "Poultry Sales & Daily Egg Collection";
+    titleStock.innerText = "Chicken Flocks, Mortality & Feed";
+    titleBatch.innerText = "Poultry Vaccination & Health Schedule";
+    if (poultryStats) poultryStats.classList.remove("hidden");
+    if (poultryEggForm) poultryEggForm.classList.remove("hidden");
+    if (poultryFlockMgr) poultryFlockMgr.classList.remove("hidden");
+    if (stdBatchMgr) stdBatchMgr.classList.add("hidden");
+    if (poultryVaccineMgr) poultryVaccineMgr.classList.remove("hidden");
+    servicePresets.classList.remove("hidden");
+
+    document.getElementById("servicePresetButtons").innerHTML =
+      "<button type='button' class='portion-btn' onclick=\"fillServicePreset('Tray of Eggs (30)', 12000)\">1 Tray Eggs (12k)</button>" +
+      "<button type='button' class='portion-btn' onclick=\"fillServicePreset('Half Tray Eggs (15)', 6000)\">1/2 Tray (6k)</button>" +
+      "<button type='button' class='portion-btn' onclick=\"fillServicePreset('Broiler Chicken', 15000)\">1 Broiler (15k)</button>" +
+      "<button type='button' class='portion-btn' onclick=\"fillServicePreset('Off-Layer Chicken', 13000)\">Off-Layer (13k)</button>" +
+      "<button type='button' class='portion-btn' onclick=\"fillServicePreset('Chicken Manure Sack', 8000)\">Manure Sack (8k)</button>";
+  } else if (businessType === "MOMO_AGENT") {
     navSales.innerText = "Transactions";
     navStock.innerText = "Float & Cash";
     titleSales.innerText = "Mobile Money & Agent Ledger";
@@ -333,7 +535,6 @@ function applyBusinessTypeUI() {
       "<button type='button' class='portion-btn' onclick='setQuickPortion(2)'>" + d.portionTwo + "</button>";
   }
 }
-
 function applyLanguage() {
   let d = LANG_DICT[currentLang] || LANG_DICT.EN;
   let map = {
@@ -401,6 +602,7 @@ function applyLanguage() {
     }
   }
   applyBusinessTypeUI();
+  updateSpotlightCoach();
 }
 
 function toggleLanguage() {
@@ -418,7 +620,6 @@ function applyBusinessBranding() {
   if (verEl) verEl.innerText = APP_VERSION;
 }
 
-
 function checkOnboardingStatus() {
   if (ownerName === "" || ownerPhone === "" || businessName === "") {
     document.getElementById("onboardingGate").classList.remove("hidden");
@@ -430,6 +631,7 @@ function checkOnboardingStatus() {
     document.getElementById("shopNameInput").value = businessName;
     document.getElementById("ownerPhoneInput").value = ownerPhone;
     document.getElementById("settingsBusinessType").value = businessType;
+    updateSpotlightCoach();
     if (businessType === "WORKSHOP") {
       openPage("BATCH");
     }
@@ -446,17 +648,21 @@ function completeRegistration() {
     ownerName = rName;
     ownerPhone = rPhone;
     businessName = rShop;
+    tourStep = 1;
+    tourDismissed = false;
     localStorage.setItem("shopBusinessType", businessType);
     localStorage.setItem("shopOwnerName", ownerName);
     localStorage.setItem("shopOwnerPhone", ownerPhone);
     localStorage.setItem("shopBusinessName", businessName);
+    localStorage.setItem("dukabookTourStep", "1");
+    localStorage.setItem("dukabookTourDismissed", "false");
     applyBusinessBranding();
     applyBusinessTypeUI();
     checkOnboardingStatus();
     markDataChanged();
     updateStockAlertBanner();
   } else {
-    alert("Please enter your Full Name, Phone Number, and Shop Name to continue.");
+    alert("Please enter your Full Name, Phone Number, and Business Name to continue.");
   }
 }
 function updateSyncBadge(isSynced) {
@@ -494,6 +700,9 @@ function triggerCloudBackup(isManual) {
       expenses: expenses,
       batches: batches,
       agentBalances: agentBalances,
+      poultryFlocks: poultryFlocks,
+      poultryEggsCollected: poultryEggsCollected,
+      poultryFeedBagsUsed: poultryFeedBagsUsed,
       monthlyArchive: monthlyArchive,
       templates: templates
     });
@@ -555,15 +764,18 @@ function openPage(pageName) {
   } else if (pageName === "STOCK") {
     document.getElementById("pageStock").classList.remove("hidden");
     document.getElementById("tabStock").classList.add("nav-active");
+    if (businessType === "POULTRY") renderPoultryFlocks();
   } else if (pageName === "BATCH") {
     document.getElementById("pageBatch").classList.remove("hidden");
     document.getElementById("tabBatch").classList.add("nav-active");
+    if (businessType === "POULTRY") renderPoultryVaccines();
   } else if (pageName === "DEBTS") {
     document.getElementById("pageDebt").classList.remove("hidden");
     document.getElementById("tabDebt").classList.add("nav-active");
   } else {
     document.getElementById("pageExpenses").classList.remove("hidden");
     document.getElementById("tabExpenses").classList.add("nav-active");
+    if (tourStep === 3) dismissSpotlightTour();
     updateReportsScreen();
   }
 }
@@ -628,10 +840,186 @@ function calculateTotals() {
     trueNetProfit = grossProfit - expensesGrandTotal;
   }
 }
+function getFlockAgeDays(startDateStr) {
+  if (!startDateStr) return 0;
+  let startMs = new Date(startDateStr).getTime();
+  let diffDays = Math.floor((Date.now() - startMs) / 86400000);
+  return diffDays >= 0 ? diffDays : 0;
+}
 
+function getPoultrySummaryStats() {
+  let totalAlive = 0;
+  let totalStart = 0;
+  let totalDead = 0;
+  let totalFeedCost = 0;
+  for (let i = 0; i < poultryFlocks.length; i++) {
+    let f = poultryFlocks[i];
+    totalAlive += (f.aliveQty || 0);
+    totalStart += (f.startQty || 0);
+    totalDead += (f.deadQty || 0);
+    totalFeedCost += (f.feedCost || 0) + (f.medCost || 0);
+  }
+  let mortRate = totalStart > 0 ? ((totalDead / totalStart) * 100).toFixed(1) : "0.0";
+  return { totalAlive: totalAlive, totalStart: totalStart, totalDead: totalDead, mortRate: mortRate, totalFeedCost: totalFeedCost };
+}
+
+function addPoultryFlock() {
+  let fName = document.getElementById("poultryFlockName").value.trim();
+  let fType = document.getElementById("poultryBirdType").value;
+  let fQty = parseInt(document.getElementById("poultryStartQty").value);
+  let fCost = parseInt(document.getElementById("poultryChickCost").value) || 0;
+  let fDate = document.getElementById("poultryStartDate").value || new Date().toISOString().split("T")[0];
+
+  if (fName !== "" && !isNaN(fQty) && fQty > 0) {
+    poultryFlocks.unshift({
+      id: Date.now(),
+      name: fName,
+      birdType: fType,
+      startQty: fQty,
+      aliveQty: fQty,
+      deadQty: 0,
+      chickCost: fCost,
+      feedCost: 0,
+      medCost: 0,
+      startDate: fDate,
+      doneVaccines: []
+    });
+    localStorage.setItem("shopPoultryFlocks", JSON.stringify(poultryFlocks));
+    markDataChanged();
+    document.getElementById("poultryFlockName").value = "";
+    document.getElementById("poultryStartQty").value = "";
+    document.getElementById("poultryChickCost").value = "";
+    advanceTourTo(2);
+    renderPoultryFlocks();
+    updateSalesScreen();
+  } else {
+    alert("Please enter Flock Name and Number of Chicks.");
+  }
+}
+
+function logFlockMortality(idx) {
+  let deadNum = parseInt(prompt("How many birds died today in '" + poultryFlocks[idx].name + "'?"));
+  if (!isNaN(deadNum) && deadNum > 0) {
+    poultryFlocks[idx].deadQty = (poultryFlocks[idx].deadQty || 0) + deadNum;
+    poultryFlocks[idx].aliveQty = Math.max(0, (poultryFlocks[idx].aliveQty || 0) - deadNum);
+    localStorage.setItem("shopPoultryFlocks", JSON.stringify(poultryFlocks));
+    markDataChanged();
+    renderPoultryFlocks();
+    updateSalesScreen();
+  }
+}
+
+function logFlockFeed(idx) {
+  let bags = parseFloat(prompt("How many bags of feed were used today? (e.g. 1 or 0.5)"));
+  let cost = parseInt(prompt("Total cost of this feed in UGX (enter 0 if already paid earlier):")) || 0;
+  if (!isNaN(bags) && bags > 0) {
+    poultryFeedBagsUsed = Math.round((poultryFeedBagsUsed + bags) * 100) / 100;
+    poultryFlocks[idx].feedCost = (poultryFlocks[idx].feedCost || 0) + cost;
+    localStorage.setItem("shopPoultryFeedBagsUsed", String(poultryFeedBagsUsed));
+    localStorage.setItem("shopPoultryFlocks", JSON.stringify(poultryFlocks));
+    if (cost > 0) {
+      expenses.unshift({ reason: "Poultry Feed (" + bags + " bags - " + poultryFlocks[idx].name + ")", amount: cost, time: getCurrentDateTime() });
+      localStorage.setItem("shopExpenses", JSON.stringify(expenses));
+    }
+    markDataChanged();
+    renderPoultryFlocks();
+    updateSalesScreen();
+  }
+}
+
+function logDailyEggCollection() {
+  let trays = parseInt(document.getElementById("poultryEggsInput").value);
+  if (!isNaN(trays) && trays > 0) {
+    poultryEggsCollected += trays;
+    localStorage.setItem("shopPoultryEggsCollected", String(poultryEggsCollected));
+    finishSavingStockItem("Eggs & Trays", "Tray of Fresh Eggs (30 Eggs)", trays, 9500, 12000, "Tray", "");
+    document.getElementById("poultryEggsInput").value = "";
+    updateSalesScreen();
+  } else {
+    alert("Enter number of egg trays collected.");
+  }
+}
+
+function renderPoultryFlocks() {
+  let container = document.getElementById("poultryFlockList");
+  if (!container) return;
+  let html = "";
+  for (let i = 0; i < poultryFlocks.length; i++) {
+    let f = poultryFlocks[i];
+    let ageDays = getFlockAgeDays(f.startDate);
+    let ageWeeks = Math.floor(ageDays / 7);
+    let totalSpent = (f.chickCost || 0) + (f.feedCost || 0) + (f.medCost || 0);
+    html += "<div class='form-section' style='border-left:4px solid #15803d;'>";
+    html += "<span class='badge'>" + f.birdType + " • Week " + ageWeeks + " (Day " + ageDays + ")</span><br>";
+    html += "<strong>" + f.name + "</strong><br>";
+    html += "<span style='font-size:12px;'>Alive: <strong>" + f.aliveQty + "</strong> / " + f.startQty + " | Dead: <span class='low-text'>" + f.deadQty + "</span></span><br>";
+    html += "<small>Total Flock Investment: " + totalSpent.toLocaleString() + " UGX</small><br>";
+    html += "<button class='mini-btn' style='margin-top:6px;' onclick='logFlockFeed(" + i + ")'>+ Log Feed</button> ";
+    html += "<button class='mini-btn bg-red' style='margin-top:6px;' onclick='logFlockMortality(" + i + ")'>- Record Mortality</button>";
+    html += "</div>";
+  }
+  container.innerHTML = html !== "" ? html : "<p style='font-size:12px; color:#64748b;'>No flocks added yet. Add your Broiler, Layer, or Kroiler batch above!</p>";
+}
+
+const UGANDA_VACCINE_PLAN = [
+  { day: 1, title: "Day 1: Marek's & Infectious Bronchitis (Hatchery)" },
+  { day: 7, title: "Day 7: Newcastle Disease (Lasota / Hitchner B1)" },
+  { day: 14, title: "Day 14: Gumboro (IBD — 1st Dose in Drinking Water)" },
+  { day: 21, title: "Day 21 (Week 3): Newcastle & Gumboro Booster" },
+  { day: 42, title: "Week 6: Fowl Pox (Wing Web) & Deworming (Layers/Kroilers)" },
+  { day: 56, title: "Week 8: Fowl Typhoid Injection (Layers/Kroilers)" }
+];
+
+function toggleFlockVaccine(flockIdx, vacTitle) {
+  let f = poultryFlocks[flockIdx];
+  if (!f.doneVaccines) f.doneVaccines = [];
+  let pos = f.doneVaccines.indexOf(vacTitle);
+  if (pos === -1) {
+    f.doneVaccines.push(vacTitle);
+    let medCost = parseInt(prompt("Vaccine marked DONE! Enter vaccine/medicine cost in UGX (or 0):")) || 0;
+    if (medCost > 0) {
+      f.medCost = (f.medCost || 0) + medCost;
+      expenses.unshift({ reason: "Poultry Vaccine: " + vacTitle, amount: medCost, time: getCurrentDateTime() });
+      localStorage.setItem("shopExpenses", JSON.stringify(expenses));
+    }
+  } else {
+    f.doneVaccines.splice(pos, 1);
+  }
+  localStorage.setItem("shopPoultryFlocks", JSON.stringify(poultryFlocks));
+  markDataChanged();
+  renderPoultryVaccines();
+  updateSalesScreen();
+}
+
+function renderPoultryVaccines() {
+  let container = document.getElementById("poultryVaccineList");
+  if (!container) return;
+  let html = "";
+  for (let i = 0; i < poultryFlocks.length; i++) {
+    let f = poultryFlocks[i];
+    let ageDays = getFlockAgeDays(f.startDate);
+    html += "<div class='form-section' style='border-left:4px solid #1e3a8a;'>";
+    html += "<strong>" + f.name + " (Current Age: Day " + ageDays + ")</strong>";
+    for (let v = 0; v < UGANDA_VACCINE_PLAN.length; v++) {
+      let vac = UGANDA_VACCINE_PLAN[v];
+      let isDone = (f.doneVaccines || []).indexOf(vac.title) !== -1;
+      let statusBadge = isDone ? "<span class='step-pill step-done'>DONE</span>" : (ageDays >= vac.day ? "<span class='alert-banner' style='padding:2px 6px;'>DUE NOW</span>" : "<span class='step-pill'>Upcoming</span>");
+      html += "<div style='padding:6px 0; border-bottom:1px solid #e2e8f0; font-size:12px;'>";
+      html += statusBadge + " " + vac.title + " ";
+      html += "<button class='mini-btn' onclick=\"toggleFlockVaccine(" + i + ", '" + vac.title.replace(/'/g, "") + "')\">" + (isDone ? "Undo" : "Mark Done") + "</button>";
+      html += "</div>";
+    }
+    html += "</div>";
+  }
+  container.innerHTML = html !== "" ? html : "<p style='font-size:12px; color:#64748b;'>Add a flock in <strong>Flock & Feed</strong> first to generate its automatic vaccination timetable.</p>";
+}
 function updateStockAlertBanner() {
   let alertBox = document.getElementById("stockAlertBox");
-  if (businessType === "MOMO_AGENT") {
+  if (businessType === "POULTRY") {
+    let pStats = getPoultrySummaryStats();
+    alertBox.className = "alert-ok";
+    alertBox.innerHTML = "Poultry Farm: <strong>" + pStats.totalAlive + " Live Birds</strong> (" + pStats.mortRate + "% mortality) | Eggs Collected Today: " + poultryEggsCollected + " Trays.";
+  } else if (businessType === "MOMO_AGENT") {
     let totalAllFloats = (agentBalances.mtn || 0) + (agentBalances.airtel || 0) + (agentBalances.bank || 0);
     alertBox.className = "alert-ok";
     alertBox.innerHTML = "Agent Status: " + drawerCashExpected.toLocaleString() + " UGX Cash in Hand | " + totalAllFloats.toLocaleString() + " UGX Total E-Float.";
@@ -651,13 +1039,14 @@ function updateStockAlertBanner() {
       alertBox.innerHTML = "LOW STOCK ALERT: " + lowList.join(", ") + " — Restock soon!";
     } else if (stocks.length === 0) {
       alertBox.className = "alert-ok";
-      alertBox.innerHTML = "Welcome " + ownerName + "! Go to Stock to add your items.";
+      alertBox.innerHTML = "Welcome " + ownerName + "! Tap Stock to add items or load sample starter items.";
     } else {
       alertBox.className = "alert-ok";
       alertBox.innerHTML = "All " + stocks.length + " items are well stocked (" + totalExpectedStockSales.toLocaleString() + " UGX on shelf).";
     }
   }
 }
+
 function selectAgentTxType(txCode) {
   document.getElementById("agentTxType").value = txCode;
   document.getElementById("txOptDEPOSIT").classList.remove("pay-selected");
@@ -674,6 +1063,7 @@ function saveAgentBalances() {
   agentBalances.bank = parseInt(document.getElementById("inputAgentBank").value) || 0;
   localStorage.setItem("shopAgentBalances", JSON.stringify(agentBalances));
   markDataChanged();
+  advanceTourTo(2);
   updateSalesScreen();
   alert("Opening Cash & E-Float balances saved!");
 }
@@ -715,6 +1105,7 @@ function recordAgentTransaction() {
 
     localStorage.setItem("shopSales", JSON.stringify(sales));
     markDataChanged();
+    advanceTourTo(3);
 
     document.getElementById("agentCustomerRef").value = "";
     document.getElementById("agentTxAmount").value = "";
@@ -728,6 +1119,7 @@ function recordAgentTransaction() {
 function fillServicePreset(serviceTitle, defaultPrice) {
   document.getElementById("itemName").value = serviceTitle;
   document.getElementById("itemAmount").value = defaultPrice;
+  matchTypedSaleItem();
 }
 function normalizeItemKey(rawText) {
   return rawText.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -853,7 +1245,7 @@ function recordSale() {
 
   if (itemInput !== "" && !isNaN(amountInput) && amountInput > 0 && qtySold > 0) {
     let stockIndexNum = -1;
-    let itemCategory = businessType === "SERVICE" ? "Services" : "General";
+    let itemCategory = businessType === "SERVICE" ? "Services" : (businessType === "POULTRY" ? "Poultry Products" : "General");
     let itemUnit = "";
     let canSave = true;
 
@@ -861,7 +1253,7 @@ function recordSale() {
       stockIndexNum = parseInt(selectedIdx);
       let chosenStock = stocks[stockIndexNum];
       itemInput = chosenStock.name;
-      itemCategory = chosenStock.category || "General";
+      itemCategory = chosenStock.category || itemCategory;
       itemUnit = chosenStock.unit || "";
       if (chosenStock.qty >= qtySold) {
         chosenStock.qty = Math.round((chosenStock.qty - qtySold) * 100) / 100;
@@ -888,6 +1280,7 @@ function recordSale() {
 
       localStorage.setItem("shopSales", JSON.stringify(sales));
       markDataChanged();
+      advanceTourTo(3);
 
       document.getElementById("saleStockSelect").value = "CUSTOM";
       document.getElementById("saleItemPreviewBox").classList.add("hidden");
@@ -1011,6 +1404,13 @@ function updateSalesScreen() {
   document.getElementById("agentDepositsTotal").innerText = agentDepositsTotal.toLocaleString();
   document.getElementById("agentWithdrawsTotal").innerText = agentWithdrawsTotal.toLocaleString();
 
+  let pStats = getPoultrySummaryStats();
+  if (document.getElementById("poultryAliveStat")) {
+    document.getElementById("poultryAliveStat").innerText = pStats.totalAlive + " Birds (" + pStats.mortRate + "% mortality)";
+    document.getElementById("poultryEggsStat").innerText = poultryEggsCollected + " Trays";
+    document.getElementById("poultryFeedStat").innerText = poultryFeedBagsUsed + " Bags";
+  }
+
   if (showProfit) {
     document.getElementById("netProfitDisplay").innerText = trueNetProfit.toLocaleString() + " UGX";
     document.getElementById("netProfitDisplay").className = "profit-text";
@@ -1026,6 +1426,190 @@ function updateSalesScreen() {
   document.getElementById("salesList").innerHTML = listHTML;
   updateStockAlertBanner();
   updateReportsScreen();
+}
+function findMatchingStockIndex(rawName) {
+  let cleanTarget = normalizeItemKey(rawName);
+  let foundIndex = -1;
+  if (cleanTarget !== "") {
+    for (let i = 0; i < stocks.length; i++) {
+      if (normalizeItemKey(stocks[i].name) === cleanTarget) {
+        foundIndex = i;
+      }
+    }
+  }
+  return foundIndex;
+}
+
+function checkExistingStockMatch() {
+  let typedName = document.getElementById("bulkName").value.trim();
+  let hintBox = document.getElementById("duplicateStockHint");
+  let matchIdx = findMatchingStockIndex(typedName);
+
+  if (matchIdx !== -1) {
+    let existing = stocks[matchIdx];
+    let uLabel = existing.unit || "units";
+    document.getElementById("bulkClass").value = existing.category || "General";
+    document.getElementById("bulkUnit").value = existing.unit || "Piece";
+    document.getElementById("bulkCost").value = existing.cost || 0;
+    document.getElementById("bulkPrice").value = existing.price || 0;
+    hintBox.innerHTML = "Existing item matched: <strong>" + existing.name + "</strong> (" + existing.qty + " " + uLabel + " currently in stock). Saving will add onto this exact item!";
+    hintBox.classList.remove("hidden");
+  } else {
+    hintBox.classList.add("hidden");
+  }
+}
+
+function finishSavingStockItem(itemClass, itemName, itemQty, itemCost, itemPrice, itemUnit, photoData) {
+  let existingIdx = findMatchingStockIndex(itemName);
+  let finalDisplayName = itemName;
+
+  if (existingIdx !== -1) {
+    finalDisplayName = stocks[existingIdx].name;
+    stocks[existingIdx].qty = Math.round((stocks[existingIdx].qty + itemQty) * 100) / 100;
+    stocks[existingIdx].cost = itemCost;
+    stocks[existingIdx].price = itemPrice;
+    stocks[existingIdx].unit = itemUnit;
+    stocks[existingIdx].category = itemClass;
+    if (photoData !== "") {
+      stocks[existingIdx].photo = photoData;
+    }
+  } else {
+    stocks.unshift({
+      category: itemClass,
+      name: itemName,
+      unit: itemUnit,
+      qty: itemQty,
+      cost: itemCost,
+      price: itemPrice,
+      photo: photoData
+    });
+  }
+
+  localStorage.setItem("shopStocks", JSON.stringify(stocks));
+  markDataChanged();
+  advanceTourTo(2);
+
+  document.getElementById("bulkName").value = "";
+  document.getElementById("bulkQty").value = "";
+  document.getElementById("bulkCost").value = "";
+  document.getElementById("bulkPrice").value = "";
+  document.getElementById("bulkPhotoInput").value = "";
+  document.getElementById("duplicateStockHint").classList.add("hidden");
+
+  let confirmBanner = document.getElementById("stockAddedConfirm");
+  confirmBanner.innerText = "Confirmed: Added " + itemQty + " " + itemUnit + " of '" + finalDisplayName + "' to Stock!";
+  confirmBanner.classList.remove("hidden");
+  setTimeout(function() {
+    confirmBanner.classList.add("hidden");
+  }, 6000);
+
+  updateStockScreen();
+  updateSalesScreen();
+}
+
+function addBulkItem() {
+  let itemClass = document.getElementById("bulkClass").value.trim() || "General";
+  let itemName = document.getElementById("bulkName").value.trim();
+  let itemUnit = document.getElementById("bulkUnit").value;
+  let itemQty = parseFloat(document.getElementById("bulkQty").value);
+  let itemCost = parseInt(document.getElementById("bulkCost").value) || 0;
+  let itemPrice = parseInt(document.getElementById("bulkPrice").value);
+  let photoInput = document.getElementById("bulkPhotoInput");
+
+  if (itemName !== "" && !isNaN(itemQty) && itemQty > 0 && !isNaN(itemPrice) && itemPrice > 0) {
+    if (photoInput.files && photoInput.files[0]) {
+      compressImageFile(photoInput.files[0], function(compressedImg) {
+        finishSavingStockItem(itemClass, itemName, itemQty, itemCost, itemPrice, itemUnit, compressedImg);
+      });
+    } else {
+      finishSavingStockItem(itemClass, itemName, itemQty, itemCost, itemPrice, itemUnit, "");
+    }
+  } else {
+    alert("Please enter Item Name, Quantity, and Selling Price.");
+  }
+}
+
+function restockItem(index) {
+  let uLabel = stocks[index].unit || "units";
+  let addMore = parseFloat(prompt("How many more " + uLabel + " of '" + stocks[index].name + "' arrived?"));
+  if (!isNaN(addMore) && addMore > 0) {
+    stocks[index].qty = Math.round((stocks[index].qty + addMore) * 100) / 100;
+    localStorage.setItem("shopStocks", JSON.stringify(stocks));
+    markDataChanged();
+    updateStockScreen();
+    updateSalesScreen();
+  }
+}
+
+function deleteStock(index) {
+  let enteredPin = prompt("Enter Owner PIN to delete '" + stocks[index].name + "':");
+  if (enteredPin === ownerPin) {
+    stocks.splice(index, 1);
+    localStorage.setItem("shopStocks", JSON.stringify(stocks));
+    markDataChanged();
+    updateStockScreen();
+    updateSalesScreen();
+  }
+}
+
+function refreshClassDropdown() {
+  let filterSelect = document.getElementById("filterClass");
+  let currentSelection = filterSelect.value;
+  let uniqueClasses = [];
+  for (let i = 0; i < stocks.length; i++) {
+    let c = stocks[i].category || "General";
+    if (uniqueClasses.indexOf(c) === -1) {
+      uniqueClasses.push(c);
+    }
+  }
+  let optionsHTML = "<option value='ALL'>Show All Shop Classes</option>";
+  for (let j = 0; j < uniqueClasses.length; j++) {
+    let selectedAttr = uniqueClasses[j] === currentSelection ? " selected" : "";
+    optionsHTML += "<option value='" + uniqueClasses[j] + "'" + selectedAttr + ">" + uniqueClasses[j] + "</option>";
+  }
+  filterSelect.innerHTML = optionsHTML;
+}
+
+function updateStockScreen() {
+  calculateTotals();
+  refreshClassDropdown();
+  populateSaleStockDropdown();
+
+  let selectedFilter = document.getElementById("filterClass").value;
+  let searchText = document.getElementById("searchStockInput").value.toLowerCase();
+  let stockHTML = "";
+
+  for (let i = 0; i < stocks.length; i++) {
+    let s = stocks[i];
+    let itemClass = s.category || "General";
+    let itemUnit = s.unit || "units";
+    let matchesClass = (selectedFilter === "ALL" || itemClass === selectedFilter);
+    let matchesSearch = (s.name.toLowerCase().indexOf(searchText) !== -1 || itemClass.toLowerCase().indexOf(searchText) !== -1);
+
+    if (matchesClass && matchesSearch) {
+      let warningClass = s.qty <= 3 ? "low-text" : "";
+      let itemExpectedTotal = Math.round(s.qty * s.price);
+      let thumbHtml = (s.photo && s.photo !== "") ? "<img src='" + s.photo + "' class='item-thumb' alt='Photo'>" : "";
+      stockHTML += "<tr>";
+      stockHTML += "<td>" + thumbHtml + "<span class='badge'>" + itemClass + "</span><br><strong>" + s.name + "</strong><br><span class='" + warningClass + "'>" + s.qty + " " + itemUnit + " left</span><br><small>Exp: " + itemExpectedTotal.toLocaleString() + " UGX</small></td>";
+      stockHTML += "<td>" + s.price.toLocaleString() + "<br><small>per " + itemUnit + "</small></td>";
+      stockHTML += "<td><button class='mini-btn' onclick='restockItem(" + i + ")'>+Add</button> <button class='mini-btn bg-red' onclick='deleteStock(" + i + ")'>Del</button></td>";
+      stockHTML += "</tr>";
+    }
+  }
+
+  document.getElementById("stockCount").innerText = stocks.length;
+  document.getElementById("stockExpectedValue").innerText = totalExpectedStockSales.toLocaleString();
+  document.getElementById("stockList").innerHTML = stockHTML;
+
+  let emptySampleBox = document.getElementById("emptySampleStarterBox");
+  if (emptySampleBox) {
+    if (stocks.length === 0) {
+      emptySampleBox.classList.remove("hidden");
+    } else {
+      emptySampleBox.classList.add("hidden");
+    }
+  }
 }
 function refreshBatchTemplateDropdown() {
   let sel = document.getElementById("batchTemplateSelect");
@@ -1150,6 +1734,7 @@ function updateBatchScreen() {
   }
   container.innerHTML = html;
 }
+
 function addDebt() {
   let dName = document.getElementById("debtorName").value.trim();
   let dPhone = document.getElementById("debtorPhone").value.trim();
@@ -1256,15 +1841,19 @@ function updateReportsScreen() {
   let badgeText = "RETAIL SHOP LEDGER";
   if (businessType === "HARDWARE") badgeText = "HARDWARE & AGRO-INPUT LEDGER";
   if (businessType === "MOMO_AGENT") badgeText = "MOBILE MONEY & AGENT BANKING STATEMENT";
+  if (businessType === "POULTRY") badgeText = "POULTRY & CHICKEN REARING FARM REPORT";
   if (businessType === "WORKSHOP") badgeText = "WORKSHOP & PRODUCTION LEDGER";
   if (businessType === "SERVICE") badgeText = "SALON, MENU & SERVICES LEDGER";
   document.getElementById("repBusinessTypeBadge").innerText = badgeText;
 
   let stdSummary = document.getElementById("repStandardSummary");
   let agentSummary = document.getElementById("repAgentSummary");
+  let poultryRepBox = document.getElementById("repPoultrySummary");
   let sec2Title = document.getElementById("repSec2Title");
   let sec3Title = document.getElementById("repSec3Title");
   let repShelfRow = document.getElementById("repShelfRow");
+
+  if (poultryRepBox) poultryRepBox.classList.add("hidden");
 
   if (businessType === "MOMO_AGENT") {
     stdSummary.classList.add("hidden");
@@ -1288,7 +1877,18 @@ function updateReportsScreen() {
     stdSummary.classList.remove("hidden");
     agentSummary.classList.add("hidden");
 
-    if (businessType === "SERVICE") {
+    if (businessType === "POULTRY") {
+      sec2Title.innerText = "2. FARM SALES BY PRODUCT TYPE:";
+      sec3Title.innerText = "3. TOP POULTRY & EGG SALES:";
+      repShelfRow.classList.remove("hidden");
+      if (poultryRepBox) {
+        let pStats = getPoultrySummaryStats();
+        document.getElementById("repPoultryAlive").innerText = pStats.totalAlive + " Birds (Dead: " + pStats.totalDead + " | Mortality: " + pStats.mortRate + "%)";
+        document.getElementById("repPoultryEggs").innerText = poultryEggsCollected + " Trays";
+        document.getElementById("repPoultryFeed").innerText = poultryFeedBagsUsed + " Bags (" + pStats.totalFeedCost.toLocaleString() + " UGX total flock feed/meds)";
+        poultryRepBox.classList.remove("hidden");
+      }
+    } else if (businessType === "SERVICE") {
       sec2Title.innerText = "2. REVENUE BY STAFF / ATTENDANT:";
       sec3Title.innerText = "3. MOST POPULAR SERVICES / MENU ITEMS:";
       repShelfRow.classList.add("hidden");
@@ -1361,6 +1961,7 @@ function updateReportsScreen() {
   }
   document.getElementById("repBestSellers").innerHTML = bestLines.length > 0 ? bestLines.join("<br>") : "No records yet.";
 }
+
 function printClosingReport() {
   window.print();
 }
@@ -1426,11 +2027,15 @@ function closeDay() {
 
     sales = [];
     expenses = [];
+    poultryEggsCollected = 0;
+    poultryFeedBagsUsed = 0;
     dayOpeningStamp = getCurrentDateTime();
     activeDateKey = new Date().toDateString();
 
     localStorage.setItem("shopSales", JSON.stringify(sales));
     localStorage.setItem("shopExpenses", JSON.stringify(expenses));
+    localStorage.setItem("shopPoultryEggsCollected", "0");
+    localStorage.setItem("shopPoultryFeedBagsUsed", "0");
     localStorage.setItem("dukabookOpeningStamp", dayOpeningStamp);
     localStorage.setItem("dukabookActiveDateKey", activeDateKey);
 
@@ -1472,6 +2077,21 @@ function sendWhatsAppReport() {
       "Closing MTN Float: " + (agentBalances.mtn || 0).toLocaleString() + " UGX",
       "Closing Airtel Float: " + (agentBalances.airtel || 0).toLocaleString() + " UGX",
       "Total Closing Capital: " + totalCap.toLocaleString() + " UGX",
+      "_Powered by Opportunity Systems_"
+    ];
+  } else if (businessType === "POULTRY") {
+    let pStats = getPoultrySummaryStats();
+    textLines = [
+      "*" + businessName + " — POULTRY FARM CLOSING REPORT*",
+      "Opened: " + dayOpeningStamp,
+      "Closed: " + getCurrentDateTime(),
+      "------------------------",
+      "Live Flock: " + pStats.totalAlive + " Birds (Mortality: " + pStats.mortRate + "%)",
+      "Eggs Collected Today: " + poultryEggsCollected + " Trays",
+      "Feed Used Today: " + poultryFeedBagsUsed + " Bags",
+      "*Net Farm Sales: " + (allSalesTotal - expensesGrandTotal).toLocaleString() + " UGX*",
+      "Expenses Deducted: -" + expensesGrandTotal.toLocaleString() + " UGX",
+      "Expected Cash in Hand: " + drawerCashExpected.toLocaleString() + " UGX",
       "_Powered by Opportunity Systems_"
     ];
   } else {
@@ -1538,7 +2158,7 @@ function saveOwnerSettings() {
 }
 
 function logoutShopAccount() {
-  let enteredPin = prompt("Enter 4-Digit Owner PIN to Log Out / Switch Shop (Make sure Cloud Synced is green first!):");
+  let enteredPin = prompt("Enter 4-Digit Owner PIN to Log Out / Switch Business (Make sure Cloud Synced is green first!):");
   if (enteredPin === ownerPin) {
     localStorage.removeItem("shopOwnerName");
     localStorage.removeItem("shopOwnerPhone");
@@ -1549,6 +2169,9 @@ function logoutShopAccount() {
     localStorage.removeItem("shopExpenses");
     localStorage.removeItem("shopBatches");
     localStorage.removeItem("shopAgentBalances");
+    localStorage.removeItem("shopPoultryFlocks");
+    localStorage.removeItem("shopPoultryEggsCollected");
+    localStorage.removeItem("shopPoultryFeedBagsUsed");
     localStorage.removeItem("shopMonthlyArchive");
     location.reload();
   } else {
@@ -1558,7 +2181,7 @@ function logoutShopAccount() {
 
 function contactSupportWhatsApp() {
   let msg = encodeURIComponent("Hello Opportunity Systems Support! I need help with my DukaBook business: " + (businessName || "New Business") + " (" + (ownerPhone || "") + ")");
-  window.open("https://wa.me/256702671719?text=" + msg, "_blank");
+  window.open("https://wa.me/256702671719/?text=" + msg, "_blank");
 }
 
 function toggleSupportFaq() {
@@ -1569,9 +2192,21 @@ function toggleSupportFaq() {
     faq.classList.add("hidden");
   }
 }
-
 function downloadBackup() {
-  let dataStr = JSON.stringify({ ownerName: ownerName, businessName: businessName, businessType: businessType, ownerPhone: ownerPhone, sales: sales, debts: debts, stocks: stocks, expenses: expenses, batches: batches, agentBalances: agentBalances, monthlyArchive: monthlyArchive });
+  let dataStr = JSON.stringify({
+    ownerName: ownerName,
+    businessName: businessName,
+    businessType: businessType,
+    ownerPhone: ownerPhone,
+    sales: sales,
+    debts: debts,
+    stocks: stocks,
+    expenses: expenses,
+    batches: batches,
+    agentBalances: agentBalances,
+    poultryFlocks: poultryFlocks,
+    monthlyArchive: monthlyArchive
+  });
   let blob = new Blob([dataStr], { type: "application/json" });
   let link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
@@ -1591,6 +2226,7 @@ function restoreBackup(event) {
       expenses = data.expenses || [];
       batches = data.batches || [];
       agentBalances = data.agentBalances || { cash: 0, mtn: 0, airtel: 0, bank: 0 };
+      poultryFlocks = data.poultryFlocks || [];
       monthlyArchive = data.monthlyArchive || [];
       localStorage.setItem("shopSales", JSON.stringify(sales));
       localStorage.setItem("shopDebts", JSON.stringify(debts));
@@ -1598,12 +2234,15 @@ function restoreBackup(event) {
       localStorage.setItem("shopExpenses", JSON.stringify(expenses));
       localStorage.setItem("shopBatches", JSON.stringify(batches));
       localStorage.setItem("shopAgentBalances", JSON.stringify(agentBalances));
+      localStorage.setItem("shopPoultryFlocks", JSON.stringify(poultryFlocks));
       localStorage.setItem("shopMonthlyArchive", JSON.stringify(monthlyArchive));
       location.reload();
     };
     reader.readAsText(file);
   }
 }
+let foundCloudShopsCache = [];
+
 function applyRestoredShopObject(shopData) {
   if (shopData && shopData.fullBackupJson) {
     let parsed = JSON.parse(shopData.fullBackupJson);
@@ -1617,6 +2256,9 @@ function applyRestoredShopObject(shopData) {
     expenses = parsed.expenses || [];
     batches = parsed.batches || [];
     agentBalances = parsed.agentBalances || { cash: 0, mtn: 0, airtel: 0, bank: 0 };
+    poultryFlocks = parsed.poultryFlocks || [];
+    poultryEggsCollected = parsed.poultryEggsCollected || 0;
+    poultryFeedBagsUsed = parsed.poultryFeedBagsUsed || 0;
     monthlyArchive = parsed.monthlyArchive || [];
     templates = parsed.templates || templates;
 
@@ -1630,6 +2272,9 @@ function applyRestoredShopObject(shopData) {
     localStorage.setItem("shopExpenses", JSON.stringify(expenses));
     localStorage.setItem("shopBatches", JSON.stringify(batches));
     localStorage.setItem("shopAgentBalances", JSON.stringify(agentBalances));
+    localStorage.setItem("shopPoultryFlocks", JSON.stringify(poultryFlocks));
+    localStorage.setItem("shopPoultryEggsCollected", String(poultryEggsCollected));
+    localStorage.setItem("shopPoultryFeedBagsUsed", String(poultryFeedBagsUsed));
     localStorage.setItem("shopMonthlyArchive", JSON.stringify(monthlyArchive));
     localStorage.setItem("shopBatchTemplates", JSON.stringify(templates));
 
@@ -1639,7 +2284,6 @@ function applyRestoredShopObject(shopData) {
     alert("No cloud backup data found for that business.");
   }
 }
-let foundCloudShopsCache = [];
 
 function restoreFromCloud() {
   document.getElementById("restorePhoneInput").value = ownerPhone || "";
@@ -1702,7 +2346,6 @@ function searchCloudBusinesses() {
     msgBox.innerText = "Please enter your phone number first.";
   }
 }
-
 function openAdminView() {
   let cleanMyPhone = ownerPhone.replace(/[^0-9]/g, "");
   let isOwnerDevice = cleanMyPhone.slice(-9) === "702671719";
