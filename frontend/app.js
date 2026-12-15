@@ -307,7 +307,7 @@ function togglePageHelp(sectionKey) {
 
 
 function updateSpotlightCoach() {
-  let banner = document.getElementById("spotlightCoachBanner");
+    let banner = ensureSpotlightBannerExists();
   let titleEl = document.getElementById("coachStepTitle");
   let descEl = document.getElementById("coachStepDesc");
   let tabSales = document.getElementById("tabSales");
@@ -367,6 +367,30 @@ function restartSpotlightTour() {
   openPage("STOCK");
   updateSpotlightCoach();
 }
+
+function ensureSpotlightBannerExists() {
+  let banner = document.getElementById("spotlightCoachBanner");
+  let container = document.getElementById("mainAppContainer");
+  if (!banner && container) {
+    banner = document.createElement("div");
+    banner.id = "spotlightCoachBanner";
+    banner.className = "no-print";
+    banner.style.cssText = "background:#fef9c3; border:2px solid #eab308; border-radius:10px; padding:10px 12px; margin-bottom:10px;";
+    banner.innerHTML =
+      "<div style='display:flex; justify-content:space-between; align-items:center;'>" +
+      "<strong id='coachStepTitle' style='color:#854d0e; font-size:13px;'>Step 1 of 3</strong>" +
+      "<button type='button' onclick='dismissSpotlightTour()' style='background:none; border:none; color:#854d0e; font-weight:bold; cursor:pointer; font-size:12px;'>Skip Tour ✕</button>" +
+      "</div>" +
+      "<p id='coachStepDesc' style='margin:4px 0 0 0; font-size:12px; color:#713f12;'></p>";
+    container.insertBefore(banner, container.firstChild);
+  }
+  return banner;
+}
+
+function restartGuidedTour() {
+  restartSpotlightTour();
+}
+
 
 function loadSampleStarterData() {
   if (businessType === "POULTRY") {
