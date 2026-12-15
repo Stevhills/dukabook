@@ -316,6 +316,7 @@ function applyBusinessTypeUI() {
   let poultryFlockForm = document.getElementById("poultryFlockFormWrap");
   let poultryVacMgr = document.getElementById("poultryVaccineManager");
   let stdBatchMgr = document.getElementById("standardBatchManager");
+  let pBatchWrap = document.getElementById("poultryBatchSaleWrap");
 
   let stockPicker = document.getElementById("stockPickerWrapper");
   let servicePresets = document.getElementById("serviceQuickPresets");
@@ -333,6 +334,7 @@ function applyBusinessTypeUI() {
   poultryFlockForm.classList.add("hidden");
   poultryVacMgr.classList.add("hidden");
   stdBatchMgr.classList.remove("hidden");
+  if (pBatchWrap) pBatchWrap.classList.add("hidden");
 
   stockPicker.classList.remove("hidden");
   servicePresets.classList.add("hidden");
@@ -356,6 +358,8 @@ function applyBusinessTypeUI() {
     poultryFlockForm.classList.remove("hidden");
     poultryVacMgr.classList.remove("hidden");
     stdBatchMgr.classList.add("hidden");
+    if (pBatchWrap) pBatchWrap.classList.remove("hidden");
+    populatePoultryBatchDropdown();
     servicePresets.classList.remove("hidden");
     document.getElementById("servicePresetButtons").innerHTML =
       "<button type='button' class='portion-btn' onclick=\"fillServicePreset('Tray of Eggs (30)', 12000)\">1 Tray Eggs (12k)</button>" +
@@ -411,49 +415,6 @@ function applyBusinessTypeUI() {
     document.getElementById("sheetItemTitle").innerText = "Add Item to Stock";
     document.getElementById("btnOpenNewSale").innerText = "+ New Sale";
     document.getElementById("btnOpenAddItem").innerText = "+ Add Item";
-  }
-}
-
-function applyLanguage() {
-  let d = LANG_DICT[currentLang] || LANG_DICT.EN;
-  let btn = document.getElementById("langToggleBtn");
-  if (btn) btn.innerText = d.langBtn;
-  applyBusinessTypeUI();
-  updateSpotlightCoach();
-}
-
-function toggleLanguage() {
-  currentLang = currentLang === "EN" ? "LUG" : "EN";
-  localStorage.setItem("dukabookLang", currentLang);
-  applyLanguage();
-  updateHomeScreen();
-  updateSalesScreen();
-  updateStockScreen();
-  updateDebtScreen();
-}
-function applyBusinessBranding() {
-  let displayTitle = businessName !== "" ? businessName : "DukaBook Co-Manager";
-  document.getElementById("repShopHeader").innerText = displayTitle + " — CLOSING REPORT";
-  document.title = displayTitle + " — DukaBook";
-  let verEl = document.getElementById("footerAppVersion");
-  if (verEl) verEl.innerText = APP_VERSION;
-}
-
-function checkOnboardingStatus() {
-  if (ownerName === "" || ownerPhone === "" || businessName === "") {
-    document.getElementById("onboardingGate").classList.remove("hidden");
-    document.getElementById("mainAppContainer").classList.add("hidden");
-    document.getElementById("bottomNavBar").classList.add("hidden");
-  } else {
-    document.getElementById("onboardingGate").classList.add("hidden");
-    document.getElementById("mainAppContainer").classList.remove("hidden");
-    document.getElementById("bottomNavBar").classList.remove("hidden");
-    document.getElementById("ownerNameInput").value = ownerName;
-    document.getElementById("shopNameInput").value = businessName;
-    document.getElementById("ownerPhoneInput").value = ownerPhone;
-    document.getElementById("settingsBusinessType").value = businessType;
-    updateSpotlightCoach();
-    fetchUserBusinessesSilently();
   }
 }
 
@@ -965,6 +926,23 @@ function recordSale() {
     }
 
     if (canSave) {
+      let selectedBatchId = "";
+      if (businessType === "POULTRY") {
+        let bSel = document.getElementById("salePoultryBatchSelect");
+        if (bSel && bSel.value !== "") {
+          selectedBatchId = bSel.value;
+          if (itemInput.toLowerCase().indexOf("egg") === -1 && itemInput.toLowerCase().indexOf("manure") === -1) {
+            for (let fIdx = 0; fIdx < poultryFlocks.length; fIdx++) {
+              if (String(poultryFlocks[fIdx].id) === String(selectedBatchId)) {
+                poultryFlocks[fIdx].birdsSold = (poultryFlocks[fIdx].birdsSold || 0) + qtySold;
+                poultryFlocks[fIdx].aliveQty = Math.max(0, (poultryFlocks[fIdx].aliveQty || 0) - qtySold);
+                localStorage.setItem("shopPoultryFlocks", JSON.stringify(poultryFlocks));
+              }
+            }
+          }
+        }
+      }
+
       sales.unshift({
         name: itemInput,
         staffName: staffInput,
@@ -972,6 +950,7 @@ function recordSale() {
         unit: itemUnit,
         qty: qtySold,
         stockIdx: stockIndexNum,
+        poultryBatchId: selectedBatchId,
         amount: amountInput,
         cost: costInput,
         method: methodInput,
@@ -999,6 +978,7 @@ function recordSale() {
     alert("Please enter a valid item/service and price.");
   }
 }
+
 
 function voidSale(index) {
   let s = sales[index];
@@ -1368,6 +1348,19 @@ function getPoultrySummaryStats() {
   return { totalAlive: totalAlive, totalStart: totalStart, totalDead: totalDead, mortRate: mortRate, totalFeedCost: totalFeedCost };
 }
 
+function populatePoultryBatchDropdown() {
+  let sel = document.getElementById("salePoultryBatchSelect");
+  if (!sel) return;
+  let html = "";
+  for (let i = 0; i < poultryFlocks.length; i++) {
+    let f = poultryFlocks[i];
+    if (f.status !== "CLOSED") {
+      html += "<option value='" + f.id + "'>" + f.name + " (" + f.aliveQty + " live birds)</option>";
+    }
+  }
+  sel.innerHTML = html !== "" ? html : "<option value=''>-- Create a Flock Batch First --</option>";
+}
+
 function addPoultryFlock() {
   let fName = document.getElementById("poultryFlockName").value.trim();
   let fType = document.getElementById("poultryBirdType").value;
@@ -1376,53 +1369,67 @@ function addPoultryFlock() {
   let fDate = document.getElementById("poultryStartDate").value || new Date().toISOString().split("T")[0];
 
   if (fName !== "" && !isNaN(fQty) && fQty > 0) {
+    let batchId = "BATCH-" + Date.now();
     poultryFlocks.unshift({
-      id: Date.now(),
+      id: batchId,
       name: fName,
       birdType: fType,
+      status: "ACTIVE",
       startQty: fQty,
       aliveQty: fQty,
       deadQty: 0,
+      birdsSold: 0,
       chickCost: fCost,
-      feedCost: 0,
-      medCost: 0,
+      expenseLog: fCost > 0 ? [{ category: "Day-Old Chicks", amount: fCost, date: fDate }] : [],
       startDate: fDate,
       doneVaccines: []
     });
+    if (fCost > 0) {
+      expenses.unshift({ reason: "[" + fName + "] Day-Old Chicks (" + fQty + ")", amount: fCost, time: getCurrentDateTime(), poultryBatchId: batchId });
+      localStorage.setItem("shopExpenses", JSON.stringify(expenses));
+    }
     localStorage.setItem("shopPoultryFlocks", JSON.stringify(poultryFlocks));
     markDataChanged();
     closeAllSheets();
+    populatePoultryBatchDropdown();
     updateHomeScreen();
     updateStockScreen();
   } else {
-    alert("Please enter Flock Name and Number of Chicks.");
+    alert("Please enter Batch Name and Number of Chicks.");
   }
 }
 
 function logFlockMortality(idx) {
-  let deadNum = parseInt(prompt("How many birds died today in '" + poultryFlocks[idx].name + "'?"));
+  let f = poultryFlocks[idx];
+  if (f.status === "CLOSED") return alert("This batch is already closed.");
+  let deadNum = parseInt(prompt("How many birds died today in '" + f.name + "'?"));
   if (!isNaN(deadNum) && deadNum > 0) {
-    poultryFlocks[idx].deadQty = (poultryFlocks[idx].deadQty || 0) + deadNum;
-    poultryFlocks[idx].aliveQty = Math.max(0, (poultryFlocks[idx].aliveQty || 0) - deadNum);
+    f.deadQty = (f.deadQty || 0) + deadNum;
+    f.aliveQty = Math.max(0, (f.aliveQty || 0) - deadNum);
     localStorage.setItem("shopPoultryFlocks", JSON.stringify(poultryFlocks));
     markDataChanged();
+    populatePoultryBatchDropdown();
     updateHomeScreen();
     renderPoultryFlocks();
   }
 }
 
-function logFlockFeed(idx) {
-  let bags = parseFloat(prompt("How many bags of feed were used today?"));
-  let cost = parseInt(prompt("Cost of this feed in UGX (or 0 if already paid):")) || 0;
-  if (!isNaN(bags) && bags > 0) {
-    poultryFeedBagsUsed = Math.round((poultryFeedBagsUsed + bags) * 100) / 100;
-    poultryFlocks[idx].feedCost = (poultryFlocks[idx].feedCost || 0) + cost;
-    localStorage.setItem("shopPoultryFeedBagsUsed", String(poultryFeedBagsUsed));
-    localStorage.setItem("shopPoultryFlocks", JSON.stringify(poultryFlocks));
-    if (cost > 0) {
-      expenses.unshift({ reason: "Poultry Feed (" + bags + " bags)", amount: cost, time: getCurrentDateTime() });
-      localStorage.setItem("shopExpenses", JSON.stringify(expenses));
+function logBatchExpense(idx) {
+  let f = poultryFlocks[idx];
+  if (f.status === "CLOSED") return alert("This batch is already closed.");
+  let catChoice = prompt("Type Expense Category (Feed, Vaccines, Charcoal, or Medicine):", "Feed");
+  if (!catChoice) return;
+  let cost = parseInt(prompt("Amount spent on " + catChoice + " in UGX:"));
+  if (!isNaN(cost) && cost > 0) {
+    if (!f.expenseLog) f.expenseLog = [];
+    f.expenseLog.push({ category: catChoice.trim(), amount: cost, date: getCurrentDateTime() });
+    if (catChoice.toLowerCase().indexOf("feed") !== -1) {
+      poultryFeedBagsUsed += 1;
+      localStorage.setItem("shopPoultryFeedBagsUsed", String(poultryFeedBagsUsed));
     }
+    expenses.unshift({ reason: "[" + f.name + "] " + catChoice.trim(), amount: cost, time: getCurrentDateTime(), poultryBatchId: f.id });
+    localStorage.setItem("shopExpenses", JSON.stringify(expenses));
+    localStorage.setItem("shopPoultryFlocks", JSON.stringify(poultryFlocks));
     markDataChanged();
     renderPoultryFlocks();
   }
@@ -1437,6 +1444,68 @@ function logDailyEggCollection() {
     document.getElementById("poultryEggsInput").value = "";
   }
 }
+function closePoultryBatch(idx) {
+  let f = poultryFlocks[idx];
+  if (confirm("Close '" + f.name + "' and lock its final Profit & Loss numbers?")) {
+    f.status = "CLOSED";
+    f.closedDate = getCurrentDateTime();
+    localStorage.setItem("shopPoultryFlocks", JSON.stringify(poultryFlocks));
+    markDataChanged();
+    populatePoultryBatchDropdown();
+    renderPoultryFlocks();
+    generateBatchReport(idx);
+  }
+}
+
+function generateBatchReport(idx) {
+  let f = poultryFlocks[idx];
+  let totalBatchRevenue = 0;
+  for (let i = 0; i < sales.length; i++) {
+    if (String(sales[i].poultryBatchId) === String(f.id)) {
+      totalBatchRevenue += (sales[i].amount || 0);
+    }
+  }
+
+  let totalBatchExpenses = 0;
+  let expBreakdownHtml = "";
+  let logList = f.expenseLog || [];
+  if (logList.length === 0 && (f.chickCost || 0) > 0) {
+    totalBatchExpenses = f.chickCost;
+    expBreakdownHtml = "• Day-Old Chicks: UGX " + f.chickCost.toLocaleString() + "<br>";
+  } else {
+    for (let j = 0; j < logList.length; j++) {
+      totalBatchExpenses += (logList[j].amount || 0);
+      expBreakdownHtml += "• " + logList[j].category + ": UGX " + logList[j].amount.toLocaleString() + "<br>";
+    }
+  }
+
+  let netProfitLoss = totalBatchRevenue - totalBatchExpenses;
+  let mortRate = f.startQty > 0 ? (((f.deadQty || 0) / f.startQty) * 100).toFixed(1) : "0.0";
+  let survivingBirds = Math.max(1, (f.startQty - (f.deadQty || 0)));
+  let costPerBird = Math.round(totalBatchExpenses / survivingBirds);
+  let plColor = netProfitLoss >= 0 ? "#15803d" : "#b91c1c";
+  let plLabel = netProfitLoss >= 0 ? "NET PROFIT" : "NET LOSS";
+
+  document.getElementById("pBatchRepTitle").innerText = f.name + " (" + (f.status || "ACTIVE") + ")";
+  document.getElementById("pBatchRepBody").innerHTML =
+    "<p><strong>Batch ID:</strong> " + f.id + " | <strong>Started:</strong> " + f.startDate + "</p>" +
+    "<p><strong>Initial Chicks:</strong> " + f.startQty + " | <strong>Deaths:</strong> " + (f.deadQty || 0) + " | <strong>Sold:</strong> " + (f.birdsSold || 0) + " | <strong>Remaining:</strong> " + f.aliveQty + "</p>" +
+    "<hr style='border:0; border-top:1px solid #000;'>" +
+    "<p><strong>1. Total Revenue:</strong> UGX " + totalBatchRevenue.toLocaleString() + "</p>" +
+    "<p><strong>2. Total Expenses:</strong> UGX " + totalBatchExpenses.toLocaleString() + "</p>" +
+    "<div style='font-size:12px; padding-left:8px; margin-bottom:6px;'>" + (expBreakdownHtml || "No expenses logged.") + "</div>" +
+    "<p style='font-size:15px; color:" + plColor + ";'><strong>3. " + plLabel + ": UGX " + netProfitLoss.toLocaleString() + "</strong></p>" +
+    "<p><strong>4. Mortality Rate (%):</strong> " + mortRate + "% (" + (f.deadQty || 0) + " ÷ " + f.startQty + ")</p>" +
+    "<p><strong>5. Break-Even Cost Per Bird:</strong> UGX " + costPerBird.toLocaleString() + " / bird</p>";
+
+  document.getElementById("btnShareBatchWa").onclick = function() {
+    let msg = encodeURIComponent("*" + businessName + " — BATCH P&L REPORT*\nBatch: " + f.name + "\nTotal Revenue: UGX " + totalBatchRevenue.toLocaleString() + "\nTotal Expenses: UGX " + totalBatchExpenses.toLocaleString() + "\n*" + plLabel + ": UGX " + netProfitLoss.toLocaleString() + "*\nMortality Rate: " + mortRate + "%\nCost Per Bird: UGX " + costPerBird.toLocaleString());
+    window.open("https://wa.me" + msg, "_blank");
+  };
+
+  openPage("MORE");
+  document.getElementById("poultryBatchReportCard").classList.remove("hidden");
+}
 
 function renderPoultryFlocks() {
   let container = document.getElementById("poultryFlockList");
@@ -1445,11 +1514,17 @@ function renderPoultryFlocks() {
   for (let i = 0; i < poultryFlocks.length; i++) {
     let f = poultryFlocks[i];
     let ageDays = getFlockAgeDays(f.startDate);
+    let isClosed = f.status === "CLOSED";
+    let statusBadge = isClosed ? "<span class='status-badge-low'>CLOSED</span>" : "<span class='status-badge-ok'>ACTIVE • Week " + Math.floor(ageDays / 7) + "</span>";
+    let actionBtns = isClosed
+      ? "<button class='mini-btn' onclick='generateBatchReport(" + i + ")'>View Final P&L Report</button>"
+      : "<button class='mini-btn' onclick='logBatchExpense(" + i + ")'>+ Expense (Feed/Meds)</button> <button class='mini-btn bg-red' onclick='logFlockMortality(" + i + ")'>- Death</button> <button class='mini-btn bg-green' onclick='generateBatchReport(" + i + ")'>Report</button> <button class='mini-btn' onclick='closePoultryBatch(" + i + ")'>Close Batch</button>";
+
     html += "<div class='item-card'>";
     html += "<div class='item-card-left'><div class='item-icon-box'>🐔</div>";
-    html += "<div><p class='item-card-title'>" + f.name + " <span class='status-badge-ok'>Week " + Math.floor(ageDays / 7) + "</span></p>";
-    html += "<p class='item-card-sub'>Alive: <strong>" + f.aliveQty + "</strong> / " + f.startQty + " • Dead: " + f.deadQty + "</p>";
-    html += "<div style='margin-top:4px;'><button class='mini-btn' onclick='logFlockFeed(" + i + ")'>+ Feed</button> <button class='mini-btn bg-red' onclick='logFlockMortality(" + i + ")'>- Mortality</button></div>";
+    html += "<div><p class='item-card-title'>" + f.name + " " + statusBadge + "</p>";
+    html += "<p class='item-card-sub'>Start: " + f.startQty + " • Live: <strong>" + f.aliveQty + "</strong> • Dead: " + (f.deadQty || 0) + " • Sold: " + (f.birdsSold || 0) + "</p>";
+    html += "<div style='margin-top:6px; display:flex; flex-wrap:wrap; gap:4px;'>" + actionBtns + "</div>";
     html += "</div></div></div>";
   }
   container.innerHTML = html;
@@ -1471,8 +1546,9 @@ function toggleFlockVaccine(flockIdx, vacTitle) {
     f.doneVaccines.push(vacTitle);
     let medCost = parseInt(prompt("Vaccine marked DONE! Enter vaccine cost in UGX (or 0):")) || 0;
     if (medCost > 0) {
-      f.medCost = (f.medCost || 0) + medCost;
-      expenses.unshift({ reason: "Vaccine: " + vacTitle, amount: medCost, time: getCurrentDateTime() });
+      if (!f.expenseLog) f.expenseLog = [];
+      f.expenseLog.push({ category: "Vaccine: " + vacTitle, amount: medCost, date: getCurrentDateTime() });
+      expenses.unshift({ reason: "[" + f.name + "] Vaccine: " + vacTitle, amount: medCost, time: getCurrentDateTime(), poultryBatchId: f.id });
       localStorage.setItem("shopExpenses", JSON.stringify(expenses));
     }
   } else {
@@ -1501,6 +1577,7 @@ function renderPoultryVaccines() {
   }
   container.innerHTML = html !== "" ? html : "<div class='stat-card' style='font-size:12px; color:#64748b;'>Add a chicken flock in the Flock tab to generate its automatic vaccination timetable.</div>";
 }
+
 function formatUgandaWhatsAppNumber(rawPhone) {
   let digits = (rawPhone || "").replace(/[^0-9]/g, "");
   if (digits.length === 10 && digits.charAt(0) === "0") {
