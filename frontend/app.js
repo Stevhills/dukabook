@@ -271,18 +271,37 @@ const HELP_GUIDES = {
   }
 };
 function toggleSectionHelp(sectionKey) {
+  let guideObj = HELP_GUIDES[sectionKey] || HELP_GUIDES.SALES;
+  let contentHtml = currentLang === "LUG" ? guideObj.LUG : guideObj.EN;
   let boxId = "helpBox_" + sectionKey;
   let box = document.getElementById(boxId);
-  if (box) {
-    if (box.classList.contains("hidden")) {
-      let guideObj = HELP_GUIDES[sectionKey] || HELP_GUIDES.SALES;
-      box.innerHTML = currentLang === "LUG" ? guideObj.LUG : guideObj.EN;
-      box.classList.remove("hidden");
+
+  if (!box) {
+    let pageMap = {
+      SALES: "pageSales",
+      STOCK: "pageStock",
+      BATCH: "pageBatch",
+      DEBTS: "pageDebt",
+      EXPENSES: "pageExpenses"
+    };
+    let parentPage = document.getElementById(pageMap[sectionKey] || "pageSales");
+    if (parentPage) {
+      box = document.createElement("div");
+      box.id = boxId;
+      box.style.cssText = "background:#eff6ff; border:1px solid #93c5fd; border-radius:8px; padding:10px 12px; font-size:12px; margin-bottom:10px; color:#1e293b; line-height:1.5;";
+      box.innerHTML = contentHtml;
+      parentPage.insertBefore(box, parentPage.children[1]);
     } else {
-      box.classList.add("hidden");
+      alert(contentHtml.replace(/<[^>]*>/g, " "));
     }
+  } else if (box.classList.contains("hidden")) {
+    box.innerHTML = contentHtml;
+    box.classList.remove("hidden");
+  } else {
+    box.classList.add("hidden");
   }
 }
+
 
 function updateSpotlightCoach() {
   let banner = document.getElementById("spotlightCoachBanner");
