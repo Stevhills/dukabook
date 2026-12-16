@@ -1,4 +1,4 @@
-const CACHE_NAME = "dukabook-2.0-v33";
+const CACHE_NAME = "dukabook-2.1-v34";
 const ASSETS = [
   "./",
   "./index.html",

@@ -1,5 +1,5 @@
 const API_BASE = "https://dukabook.onrender.com/api";
-const APP_VERSION = "2.0";
+const APP_VERSION = "2.2";
 
 let sales = JSON.parse(localStorage.getItem("shopSales")) || [];
 let debts = JSON.parse(localStorage.getItem("shopDebts")) || [];
@@ -278,6 +278,7 @@ function closeAllSheets() {
 
 function openNewEntrySheet() {
   populateSaleStockDropdown();
+  if (businessType === "POULTRY") populatePoultryBatchDropdown();
   document.getElementById("newEntrySheet").classList.remove("hidden");
 }
 
@@ -417,6 +418,7 @@ function applyBusinessTypeUI() {
     document.getElementById("btnOpenAddItem").innerText = "+ Add Item";
   }
 }
+
 function applyLanguage() {
   let d = LANG_DICT[currentLang] || LANG_DICT.EN;
   let btn = document.getElementById("langToggleBtn");
@@ -433,6 +435,31 @@ function toggleLanguage() {
   updateSalesScreen();
   updateStockScreen();
   updateDebtScreen();
+}
+function applyBusinessBranding() {
+  let displayTitle = businessName !== "" ? businessName : "DukaBook Co-Manager";
+  document.getElementById("repShopHeader").innerText = displayTitle + " — CLOSING REPORT";
+  document.title = displayTitle + " — DukaBook";
+  let verEl = document.getElementById("footerAppVersion");
+  if (verEl) verEl.innerText = APP_VERSION;
+}
+
+function checkOnboardingStatus() {
+  if (ownerName === "" || ownerPhone === "" || businessName === "") {
+    document.getElementById("onboardingGate").classList.remove("hidden");
+    document.getElementById("mainAppContainer").classList.add("hidden");
+    document.getElementById("bottomNavBar").classList.add("hidden");
+  } else {
+    document.getElementById("onboardingGate").classList.add("hidden");
+    document.getElementById("mainAppContainer").classList.remove("hidden");
+    document.getElementById("bottomNavBar").classList.remove("hidden");
+    document.getElementById("ownerNameInput").value = ownerName;
+    document.getElementById("shopNameInput").value = businessName;
+    document.getElementById("ownerPhoneInput").value = ownerPhone;
+    document.getElementById("settingsBusinessType").value = businessType;
+    updateSpotlightCoach();
+    fetchUserBusinessesSilently();
+  }
 }
 
 function completeRegistration() {
@@ -603,6 +630,201 @@ function calculateTotals() {
     trueNetProfit = grossProfit - expensesGrandTotal;
   }
 }
+function applyBusinessBranding() {
+  let displayTitle = businessName !== "" ? businessName : "DukaBook Co-Manager";
+  let repHeader = document.getElementById("repShopHeader");
+  if (repHeader) repHeader.innerText = displayTitle + " — CLOSING REPORT";
+  document.title = displayTitle + " — DukaBook";
+  let verEl = document.getElementById("footerAppVersion");
+  if (verEl) verEl.innerText = APP_VERSION;
+}
+
+function checkOnboardingStatus() {
+  if (ownerName === "" || ownerPhone === "" || businessName === "") {
+    document.getElementById("onboardingGate").classList.remove("hidden");
+    document.getElementById("mainAppContainer").classList.add("hidden");
+    document.getElementById("bottomNavBar").classList.add("hidden");
+  } else {
+    document.getElementById("onboardingGate").classList.add("hidden");
+    document.getElementById("mainAppContainer").classList.remove("hidden");
+    document.getElementById("bottomNavBar").classList.remove("hidden");
+    document.getElementById("ownerNameInput").value = ownerName;
+    document.getElementById("shopNameInput").value = businessName;
+    document.getElementById("ownerPhoneInput").value = ownerPhone;
+    document.getElementById("settingsBusinessType").value = businessType;
+    updateSpotlightCoach();
+    fetchUserBusinessesSilently();
+  }
+}
+
+function completeRegistration() {
+  let rType = document.getElementById("regBusinessType").value;
+  let rName = document.getElementById("regOwnerName").value.trim();
+  let rPhone = document.getElementById("regOwnerPhone").value.trim();
+  let rShop = document.getElementById("regShopName").value.trim();
+  if (rName !== "" && rPhone !== "" && rShop !== "") {
+    businessType = rType;
+    ownerName = rName;
+    ownerPhone = rPhone;
+    businessName = rShop;
+    tourStep = 1;
+    tourDismissed = false;
+    localStorage.setItem("shopBusinessType", businessType);
+    localStorage.setItem("shopOwnerName", ownerName);
+    localStorage.setItem("shopOwnerPhone", ownerPhone);
+    localStorage.setItem("shopBusinessName", businessName);
+    localStorage.setItem("dukabookTourStep", "1");
+    localStorage.setItem("dukabookTourDismissed", "false");
+    applyBusinessBranding();
+    applyBusinessTypeUI();
+    checkOnboardingStatus();
+    markDataChanged();
+    updateHomeScreen();
+  } else {
+    alert("Please enter your Full Name, Phone Number, and Business Name.");
+  }
+}
+
+function createAdditionalBusiness() {
+  let bType = document.getElementById("newBizType").value;
+  let bName = document.getElementById("newBizName").value.trim();
+  if (bName !== "") {
+    triggerCloudBackup(false);
+    businessType = bType;
+    businessName = bName;
+    sales = [];
+    debts = [];
+    stocks = [];
+    expenses = [];
+    batches = [];
+    poultryFlocks = [];
+    monthlyArchive = [];
+    agentBalances = { cash: 0, mtn: 0, airtel: 0, bank: 0 };
+
+    localStorage.setItem("shopBusinessType", businessType);
+    localStorage.setItem("shopBusinessName", businessName);
+    localStorage.setItem("shopSales", "[]");
+    localStorage.setItem("shopDebts", "[]");
+    localStorage.setItem("shopStocks", "[]");
+    localStorage.setItem("shopExpenses", "[]");
+    localStorage.setItem("shopBatches", "[]");
+    localStorage.setItem("shopPoultryFlocks", "[]");
+    localStorage.setItem("shopMonthlyArchive", "[]");
+    localStorage.setItem("shopAgentBalances", JSON.stringify(agentBalances));
+
+    closeAllSheets();
+    document.getElementById("newBizName").value = "";
+    applyBusinessBranding();
+    applyBusinessTypeUI();
+    markDataChanged();
+    updateHomeScreen();
+    updateSalesScreen();
+    updateStockScreen();
+    updateDebtScreen();
+    alert("Created and switched to: " + businessName);
+  } else {
+    alert("Please enter the new business name.");
+  }
+}
+
+function openPage(pageName) {
+  document.getElementById("pageHome").classList.add("hidden");
+  document.getElementById("pageSales").classList.add("hidden");
+  document.getElementById("pageStock").classList.add("hidden");
+  document.getElementById("pageDebt").classList.add("hidden");
+  document.getElementById("pageMore").classList.add("hidden");
+
+  document.getElementById("bnavHOME").classList.remove("active");
+  document.getElementById("bnavSALES").classList.remove("active");
+  document.getElementById("bnavSTOCK").classList.remove("active");
+  document.getElementById("bnavDEBTS").classList.remove("active");
+  document.getElementById("bnavMORE").classList.remove("active");
+
+  if (pageName === "HOME") {
+    document.getElementById("pageHome").classList.remove("hidden");
+    document.getElementById("bnavHOME").classList.add("active");
+    updateHomeScreen();
+  } else if (pageName === "SALES") {
+    document.getElementById("pageSales").classList.remove("hidden");
+    document.getElementById("bnavSALES").classList.add("active");
+    updateSalesScreen();
+  } else if (pageName === "STOCK") {
+    document.getElementById("pageStock").classList.remove("hidden");
+    document.getElementById("bnavSTOCK").classList.add("active");
+    updateStockScreen();
+  } else if (pageName === "DEBTS") {
+    document.getElementById("pageDebt").classList.remove("hidden");
+    document.getElementById("bnavDEBTS").classList.add("active");
+    updateDebtScreen();
+  } else {
+    document.getElementById("pageMore").classList.remove("hidden");
+    document.getElementById("bnavMORE").classList.add("active");
+    if (tourStep === 3) dismissSpotlightTour();
+    if (businessType === "POULTRY") renderPoultryVaccines();
+    updateBatchScreen();
+    updateReportsScreen();
+  }
+}
+function calculateTotals() {
+  cashSalesTotal = 0;
+  mtnSalesTotal = 0;
+  airtelSalesTotal = 0;
+  cardSalesTotal = 0;
+  let grossProfit = 0;
+  expensesGrandTotal = 0;
+  totalExpectedStockSales = 0;
+  totalMabanjaOwed = 0;
+  agentDepositsTotal = 0;
+  agentWithdrawsTotal = 0;
+  agentGrossCommission = 0;
+
+  for (let j = 0; j < expenses.length; j++) {
+    expensesGrandTotal += expenses[j].amount;
+  }
+
+  for (let i = 0; i < sales.length; i++) {
+    let s = sales[i];
+    if (s.isAgentTx) {
+      agentGrossCommission += (s.commission || 0);
+      if (s.txType === "WITHDRAW") {
+        agentWithdrawsTotal += s.amount;
+      } else {
+        agentDepositsTotal += s.amount;
+      }
+    } else {
+      if (s.method === "CASH") {
+        cashSalesTotal += s.amount;
+      } else if (s.method === "MTN" || s.method === "MOMO") {
+        mtnSalesTotal += s.amount;
+      } else if (s.method === "AIRTEL") {
+        airtelSalesTotal += s.amount;
+      } else if (s.method === "CARD") {
+        cardSalesTotal += s.amount;
+      } else {
+        mtnSalesTotal += s.amount;
+      }
+      grossProfit += (s.amount - (s.cost || 0));
+    }
+  }
+
+  for (let k = 0; k < stocks.length; k++) {
+    totalExpectedStockSales += Math.round(stocks[k].qty * stocks[k].price);
+  }
+
+  for (let m = 0; m < debts.length; m++) {
+    totalMabanjaOwed += debts[m].amount;
+  }
+
+  allSalesTotal = cashSalesTotal + mtnSalesTotal + airtelSalesTotal + cardSalesTotal;
+  if (businessType === "MOMO_AGENT") {
+    drawerCashExpected = (agentBalances.cash || 0) - expensesGrandTotal;
+    trueNetProfit = agentGrossCommission - expensesGrandTotal;
+  } else {
+    drawerCashExpected = cashSalesTotal - expensesGrandTotal;
+    trueNetProfit = grossProfit - expensesGrandTotal;
+  }
+}
+
 function updateHomeScreen() {
   calculateTotals();
   let greetingEl = document.getElementById("homeOwnerGreeting");
@@ -704,6 +926,7 @@ function switchToCachedBusiness(idx) {
 }
 function updateStockAlertBanner() {
   let alertBox = document.getElementById("stockAlertBox");
+  if (!alertBox) return;
   if (businessType === "POULTRY") {
     let pStats = getPoultrySummaryStats();
     alertBox.className = "alert-ok";
@@ -827,7 +1050,7 @@ function populateSaleStockDropdown() {
   let selectBox = document.getElementById("saleStockSelect");
   let saleDatalist = document.getElementById("saleStockSuggestions");
   let stockDatalist = document.getElementById("existingStockDatalist");
-  let html = "<option value='CUSTOM'>-- Or Type Item Name Below --</option>";
+  let html = "<option value='CUSTOM'>-- Or Type Item Below --</option>";
   let listOptions = "";
 
   for (let i = 0; i < stocks.length; i++) {
@@ -867,7 +1090,6 @@ function matchTypedSaleItem() {
   if (businessType !== "SERVICE") {
     let typedVal = document.getElementById("itemName").value.trim();
     let cleanTyped = normalizeItemKey(typedVal);
-    let qtyVal = parseFloat(document.getElementById("saleQty").value) || 1;
     let matchedIndex = -1;
 
     if (cleanTyped.length >= 2) {
@@ -996,7 +1218,6 @@ function recordSale() {
   }
 }
 
-
 function voidSale(index) {
   let s = sales[index];
   let displayTitle = s.name || "Entry";
@@ -1099,72 +1320,6 @@ function updateSalesScreen() {
   }
 
   document.getElementById("salesCardsList").innerHTML = cardsHtml !== "" ? cardsHtml : "<div class='stat-card' style='text-align:center; color:#64748b;'>No sales recorded for this filter yet. Tap <strong>+ New Sale</strong> below!</div>";
-}
-
-function updateStaffPerformanceBoard() {
-  let staffTotals = {};
-  let staffCounts = {};
-  for (let i = 0; i < sales.length; i++) {
-    let s = sales[i];
-    let sName = (s.staffName && s.staffName.trim() !== "") ? s.staffName.trim() : "General / Unassigned";
-    staffTotals[sName] = (staffTotals[sName] || 0) + s.amount;
-    staffCounts[sName] = (staffCounts[sName] || 0) + 1;
-  }
-
-  document.getElementById("staffHeroTotal").innerText = "UGX " + allSalesTotal.toLocaleString();
-  document.getElementById("staffHeroCount").innerText = sales.length + " Services Completed";
-
-  let html = "";
-  for (let name in staffTotals) {
-    html += "<div class='item-card'>";
-    html += "<div class='item-card-left'>";
-    html += "<div class='item-icon-box'>" + name.charAt(0).toUpperCase() + "</div>";
-    html += "<div><p class='item-card-title'>" + name + "</p>";
-    html += "<p class='item-card-sub'>" + staffCounts[name] + " client(s) served today</p></div>";
-    html += "</div>";
-    html += "<div class='item-card-right'><p class='item-card-price'>UGX " + staffTotals[name].toLocaleString() + "</p></div>";
-    html += "</div>";
-  }
-  document.getElementById("staffBreakdownCards").innerHTML = html !== "" ? html : "<div class='stat-card' style='text-align:center; color:#64748b;'>Record a service with a Staff Name to see performance breakdown here.</div>";
-}
-function setStockFilter(filterCode, btnEl) {
-  activeStockFilter = filterCode;
-  let pills = document.querySelectorAll("#stockFilterPills .filter-pill");
-  for (let i = 0; i < pills.length; i++) {
-    pills[i].classList.remove("active");
-  }
-  if (btnEl) btnEl.classList.add("active");
-  updateStockScreen();
-}
-
-function findMatchingStockIndex(rawName) {
-  let cleanTarget = normalizeItemKey(rawName);
-  let foundIndex = -1;
-  if (cleanTarget !== "") {
-    for (let i = 0; i < stocks.length; i++) {
-      if (normalizeItemKey(stocks[i].name) === cleanTarget) foundIndex = i;
-    }
-  }
-  return foundIndex;
-}
-
-function checkExistingStockMatch() {
-  let typedName = document.getElementById("bulkName").value.trim();
-  let hintBox = document.getElementById("duplicateStockHint");
-  let matchIdx = findMatchingStockIndex(typedName);
-
-  if (matchIdx !== -1) {
-    let existing = stocks[matchIdx];
-    let uLabel = existing.unit || "units";
-    document.getElementById("bulkClass").value = existing.category || "General";
-    document.getElementById("bulkUnit").value = existing.unit || "Piece";
-    document.getElementById("bulkCost").value = existing.cost || 0;
-    document.getElementById("bulkPrice").value = existing.price || 0;
-    hintBox.innerHTML = "Matched existing item: <strong>" + existing.name + "</strong> (" + existing.qty + " " + uLabel + " left). Saving will add onto it!";
-    hintBox.classList.remove("hidden");
-  } else {
-    hintBox.classList.add("hidden");
-  }
 }
 
 function finishSavingStockItem(itemClass, itemName, itemQty, itemCost, itemPrice, itemUnit, photoData) {
@@ -1312,18 +1467,24 @@ function updateStockScreen() {
 
 function loadSampleStarterData() {
   if (businessType === "POULTRY") {
+    let bId = "BATCH-" + Date.now();
     poultryFlocks.push({
-      id: Date.now(),
+      id: bId,
       name: "House 1 — Broilers",
       birdType: "BROILER",
+      status: "ACTIVE",
       startQty: 300,
       aliveQty: 296,
       deadQty: 4,
+      birdsSold: 0,
       chickCost: 750000,
-      feedCost: 420000,
-      medCost: 65000,
+      expenseLog: [
+        { category: "Day-Old Chicks", amount: 750000, date: "Day 1" },
+        { category: "Starter & Grower Feed", amount: 420000, date: "Week 2" },
+        { category: "Vaccines & Charcoal", amount: 65000, date: "Week 2" }
+      ],
       startDate: new Date(Date.now() - 14 * 86400000).toISOString().split("T")[0],
-      doneVaccines: ["Day 1: Marek's & IB", "Day 7: Newcastle (Lasota)"]
+      doneVaccines: ["Day 1: Marek's & Infectious Bronchitis", "Day 7: Newcastle Disease (Lasota)"]
     });
     localStorage.setItem("shopPoultryFlocks", JSON.stringify(poultryFlocks));
     stocks = [
@@ -1341,6 +1502,7 @@ function loadSampleStarterData() {
   localStorage.setItem("shopStocks", JSON.stringify(stocks));
   markDataChanged();
   advanceTourTo(2);
+  populatePoultryBatchDropdown();
   updateHomeScreen();
   updateStockScreen();
   updateSalesScreen();
@@ -1359,12 +1521,12 @@ function getPoultrySummaryStats() {
     totalAlive += (f.aliveQty || 0);
     totalStart += (f.startQty || 0);
     totalDead += (f.deadQty || 0);
-    totalFeedCost += (f.feedCost || 0) + (f.medCost || 0);
+    let logList = f.expenseLog || [];
+    for (let k = 0; k < logList.length; k++) totalFeedCost += (logList[k].amount || 0);
   }
   let mortRate = totalStart > 0 ? ((totalDead / totalStart) * 100).toFixed(1) : "0.0";
   return { totalAlive: totalAlive, totalStart: totalStart, totalDead: totalDead, mortRate: mortRate, totalFeedCost: totalFeedCost };
 }
-
 function populatePoultryBatchDropdown() {
   let sel = document.getElementById("salePoultryBatchSelect");
   if (!sel) return;
@@ -1388,18 +1550,10 @@ function addPoultryFlock() {
   if (fName !== "" && !isNaN(fQty) && fQty > 0) {
     let batchId = "BATCH-" + Date.now();
     poultryFlocks.unshift({
-      id: batchId,
-      name: fName,
-      birdType: fType,
-      status: "ACTIVE",
-      startQty: fQty,
-      aliveQty: fQty,
-      deadQty: 0,
-      birdsSold: 0,
-      chickCost: fCost,
+      id: batchId, name: fName, birdType: fType, status: "ACTIVE",
+      startQty: fQty, aliveQty: fQty, deadQty: 0, birdsSold: 0, chickCost: fCost,
       expenseLog: fCost > 0 ? [{ category: "Day-Old Chicks", amount: fCost, date: fDate }] : [],
-      startDate: fDate,
-      doneVaccines: []
+      startDate: fDate, doneVaccines: []
     });
     if (fCost > 0) {
       expenses.unshift({ reason: "[" + fName + "] Day-Old Chicks (" + fQty + ")", amount: fCost, time: getCurrentDateTime(), poultryBatchId: batchId });
@@ -1461,6 +1615,7 @@ function logDailyEggCollection() {
     document.getElementById("poultryEggsInput").value = "";
   }
 }
+
 function closePoultryBatch(idx) {
   let f = poultryFlocks[idx];
   if (confirm("Close '" + f.name + "' and lock its final Profit & Loss numbers?")) {
@@ -1478,14 +1633,10 @@ function generateBatchReport(idx) {
   let f = poultryFlocks[idx];
   let totalBatchRevenue = 0;
   for (let i = 0; i < sales.length; i++) {
-    if (String(sales[i].poultryBatchId) === String(f.id)) {
-      totalBatchRevenue += (sales[i].amount || 0);
-    }
+    if (String(sales[i].poultryBatchId) === String(f.id)) totalBatchRevenue += (sales[i].amount || 0);
   }
 
-  let totalBatchExpenses = 0;
-  let expBreakdownHtml = "";
-  let logList = f.expenseLog || [];
+  let totalBatchExpenses = 0, expBreakdownHtml = "", logList = f.expenseLog || [];
   if (logList.length === 0 && (f.chickCost || 0) > 0) {
     totalBatchExpenses = f.chickCost;
     expBreakdownHtml = "• Day-Old Chicks: UGX " + f.chickCost.toLocaleString() + "<br>";
@@ -1537,12 +1688,10 @@ function renderPoultryFlocks() {
       ? "<button class='mini-btn' onclick='generateBatchReport(" + i + ")'>View Final P&L Report</button>"
       : "<button class='mini-btn' onclick='logBatchExpense(" + i + ")'>+ Expense (Feed/Meds)</button> <button class='mini-btn bg-red' onclick='logFlockMortality(" + i + ")'>- Death</button> <button class='mini-btn bg-green' onclick='generateBatchReport(" + i + ")'>Report</button> <button class='mini-btn' onclick='closePoultryBatch(" + i + ")'>Close Batch</button>";
 
-    html += "<div class='item-card'>";
-    html += "<div class='item-card-left'><div class='item-icon-box'>🐔</div>";
+    html += "<div class='item-card'><div class='item-card-left'><div class='item-icon-box'>🐔</div>";
     html += "<div><p class='item-card-title'>" + f.name + " " + statusBadge + "</p>";
     html += "<p class='item-card-sub'>Start: " + f.startQty + " • Live: <strong>" + f.aliveQty + "</strong> • Dead: " + (f.deadQty || 0) + " • Sold: " + (f.birdsSold || 0) + "</p>";
-    html += "<div style='margin-top:6px; display:flex; flex-wrap:wrap; gap:4px;'>" + actionBtns + "</div>";
-    html += "</div></div></div>";
+    html += "<div style='margin-top:6px; display:flex; flex-wrap:wrap; gap:4px;'>" + actionBtns + "</div></div></div></div>";
   }
   container.innerHTML = html;
 }
@@ -1588,13 +1737,13 @@ function renderPoultryVaccines() {
       let vac = UGANDA_VACCINE_PLAN[v];
       let isDone = (f.doneVaccines || []).indexOf(vac.title) !== -1;
       let badge = isDone ? "<span class='status-badge-ok'>DONE</span>" : (ageDays >= vac.day ? "<span class='status-badge-low'>DUE</span>" : "<span class='step-pill'>Upcoming</span>");
-      html += "<div style='padding:5px 0; border-bottom:1px solid #f1f5f9; font-size:12px;'>" + badge + " " + vac.title + " <button class='mini-btn' onclick=\"toggleFlockVaccine(" + i + ", '" + vac.title.replace(/'/g, "") + "')\">" + (isDone ? "Undo" : "Done") + "</button></div>";
+      let safeTitle = vac.title.replace(/'/g, "");
+      html += "<div style='padding:5px 0; border-bottom:1px solid #f1f5f9; font-size:12px;'>" + badge + " " + vac.title + " <button class='mini-btn' onclick=\"toggleFlockVaccine(" + i + ", '" + safeTitle + "')\">" + (isDone ? "Undo" : "Done") + "</button></div>";
     }
     html += "</div>";
   }
   container.innerHTML = html !== "" ? html : "<div class='stat-card' style='font-size:12px; color:#64748b;'>Add a chicken flock in the Flock tab to generate its automatic vaccination timetable.</div>";
 }
-
 function formatUgandaWhatsAppNumber(rawPhone) {
   let digits = (rawPhone || "").replace(/[^0-9]/g, "");
   if (digits.length === 10 && digits.charAt(0) === "0") {
@@ -1676,6 +1825,7 @@ function updateDebtScreen() {
   document.getElementById("debtCountLabel").innerText = debts.length + " Customers Owing";
   document.getElementById("debtCardsList").innerHTML = html !== "" ? html : "<div class='stat-card' style='text-align:center; color:#64748b;'>No unpaid customer credit (Mabanja) recorded.</div>";
 }
+
 function startNewBatch() {
   let prodName = document.getElementById("batchProductName").value.trim();
   let targetQty = parseInt(document.getElementById("batchTargetQty").value) || 1;
@@ -1966,7 +2116,7 @@ function saveOwnerSettings() {
 
 function contactSupportWhatsApp() {
   let msg = encodeURIComponent("Hello Opportunity Systems Support! I need help with DukaBook: " + (businessName || "New Business"));
-  window.open("https://wa.me/256702671719/?text=" + msg, "_blank");
+  window.open("https://wa.me" + msg, "_blank");
 }
 
 function logoutShopAccount() {
