@@ -1658,49 +1658,81 @@ function closePoultryBatch(idx) {
 
 function generateBatchReport(idx) {
   let f = poultryFlocks[idx];
+  let ageDays = Math.max(1, getFlockAgeDays(f.startDate));
   let totalBatchRevenue = 0;
-  for (let i = 0; i < sales.length; i++) {
-    if (String(sales[i].poultryBatchId) === String(f.id)) totalBatchRevenue += (sales[i].amount || 0);
-  }
+  let eggRev = 0;
+  let birdRev = 0;
+  let otherRev = 0;
 
-  let totalBatchExpenses = 0, expBreakdownHtml = "", logList = f.expenseLog || [];
-  if (logList.length === 0 && (f.chickCost || 0) > 0) {
-    totalBatchExpenses = f.chickCost;
-    expBreakdownHtml = "• Day-Old Chicks: UGX " + f.chickCost.toLocaleString() + "<br>";
-  } else {
-    for (let j = 0; j < logList.length; j++) {
-      totalBatchExpenses += (logList[j].amount || 0);
-      expBreakdownHtml += "• " + logList[j].category + ": UGX " + logList[j].amount.toLocaleString() + "<br>";
+  for (let i = 0; i < sales.length; i++) {
+    if (String(sales[i].poultryBatchId) === String(f.id)) {
+      let amt = sales[i].amount || 0;
+      let nm = (sales[i].name || "").toLowerCase();
+      totalBatchRevenue += amt;
+      if (nm.indexOf("egg") !== -1) eggRev += amt;
+      else if (nm.indexOf("broiler") !== -1 || nm.indexOf("layer") !== -1 || nm.indexOf("bird") !== -1 || nm.indexOf("chicken") !== -1) birdRev += amt;
+      else otherRev += amt;
     }
   }
 
-  let netProfitLoss = totalBatchRevenue - totalBatchExpenses;
+  let totalBatchExpenses = 0;
+  let expRows = "";
+  let logList = f.expenseLog || new Array();
+  if (logList.length === 0 && (f.chickCost || 0) > 0) {
+    totalBatchExpenses = f.chickCost;
+    expRows += "<div style='display:flex; justify-content:space-between;'><span>* Day-Old Chicks (" + f.startQty + " birds):</span><span>" + f.chickCost.toLocaleString() + " UGX</span></div>";
+  } else {
+    for (let j = 0; j < logList.length; j++) {
+      let eAmt = logList[j].amount || 0;
+      totalBatchExpenses += eAmt;
+      expRows += "<div style='display:flex; justify-content:space-between;'><span>* " + logList[j].category + ":</span><span>" + eAmt.toLocaleString() + " UGX</span></div>";
+    }
+  }
+
+  let netPL = totalBatchRevenue - totalBatchExpenses;
   let mortRate = f.startQty > 0 ? (((f.deadQty || 0) / f.startQty) * 100).toFixed(1) : "0.0";
   let survivingBirds = Math.max(1, (f.startQty - (f.deadQty || 0)));
   let costPerBird = Math.round(totalBatchExpenses / survivingBirds);
-  let plColor = netProfitLoss >= 0 ? "#15803d" : "#b91c1c";
-  let plLabel = netProfitLoss >= 0 ? "NET PROFIT" : "NET LOSS";
+  let roiPct = totalBatchExpenses > 0 ? ((netPL / totalBatchExpenses) * 100).toFixed(1) : "0.0";
+  let plColor = netPL >= 0 ? "#15803d" : "#b91c1c";
+  let plTag = netPL >= 0 ? "[PROFIT]" : "[LOSS]";
 
-  document.getElementById("pBatchRepTitle").innerText = f.name + " (" + (f.status || "ACTIVE") + ")";
+  document.getElementById("pBatchRepTitle").innerText = "DUKABOOK POULTRY FLOCK PROFIT & LOSS REPORT";
   document.getElementById("pBatchRepBody").innerHTML =
-    "<p><strong>Batch ID:</strong> " + f.id + " | <strong>Started:</strong> " + f.startDate + "</p>" +
-    "<p><strong>Initial Chicks:</strong> " + f.startQty + " | <strong>Deaths:</strong> " + (f.deadQty || 0) + " | <strong>Sold:</strong> " + (f.birdsSold || 0) + " | <strong>Remaining:</strong> " + f.aliveQty + "</p>" +
-    "<hr style='border:0; border-top:1px solid #000;'>" +
-    "<p><strong>1. Total Revenue:</strong> UGX " + totalBatchRevenue.toLocaleString() + "</p>" +
-    "<p><strong>2. Total Expenses:</strong> UGX " + totalBatchExpenses.toLocaleString() + "</p>" +
-    "<div style='font-size:12px; padding-left:8px; margin-bottom:6px;'>" + (expBreakdownHtml || "No expenses logged.") + "</div>" +
-    "<p style='font-size:15px; color:" + plColor + ";'><strong>3. " + plLabel + ": UGX " + netProfitLoss.toLocaleString() + "</strong></p>" +
-    "<p><strong>4. Mortality Rate (%):</strong> " + mortRate + "% (" + (f.deadQty || 0) + " ÷ " + f.startQty + ")</p>" +
-    "<p><strong>5. Break-Even Cost Per Bird:</strong> UGX " + costPerBird.toLocaleString() + " / bird</p>";
+    "<div style='font-family:monospace; font-size:12px; line-height:1.5;'>" +
+    "<div style='border-top:2px solid #000; border-bottom:2px solid #000; padding:4px 0; margin-bottom:6px;'>" +
+    "<div style='display:flex; justify-content:space-between;'><span><strong>Batch Name:</strong> " + f.name + "</span><span><strong>Type:</strong> " + (f.birdType || "POULTRY") + "</span></div>" +
+    "<div style='display:flex; justify-content:space-between;'><span><strong>Batch ID:</strong> " + f.id + "</span><span><strong>Status:</strong> " + (f.status || "ACTIVE") + "</span></div>" +
+    "<div style='display:flex; justify-content:space-between;'><span><strong>Date Started:</strong> " + f.startDate + "</span><span><strong>Flock Age:</strong> " + ageDays + " Days (Wk " + Math.floor(ageDays / 7) + ")</span></div>" +
+    "</div>" +
+    "<div style='border-bottom:1px dashed #000; padding-bottom:4px; margin-bottom:6px;'><strong>1. FLOCK SURVIVAL & MORTALITY SUMMARY</strong></div>" +
+    "* Chicks Placed: " + f.startQty + " birds<br>" +
+    "* Mortality (Deaths): " + (f.deadQty || 0) + " birds (Mortality Rate: " + mortRate + "%)<br>" +
+    "* Birds Sold: " + (f.birdsSold || 0) + " | Live Remaining: " + f.aliveQty + " birds<br>" +
+    "* Vaccines Completed: " + (f.doneVaccines || new Array()).length + " of " + UGANDA_VACCINE_PLAN.length +
+    "<div style='border-top:1px dashed #000; border-bottom:1px dashed #000; padding:4px 0; margin:6px 0;'><strong>2. FLOCK EXPENSES BREAKDOWN (MONEY OUT)</strong></div>" +
+    (expRows || "* No expenses logged.<br>") +
+    "<div style='text-align:right; margin-top:4px;'>-----------------<br><strong>TOTAL FLOCK EXPENSES: " + totalBatchExpenses.toLocaleString() + " UGX</strong></div>" +
+    "<div style='border-top:1px dashed #000; border-bottom:1px dashed #000; padding:4px 0; margin:6px 0;'><strong>3. FLOCK REVENUE BREAKDOWN (MONEY IN)</strong></div>" +
+    "<div style='display:flex; justify-content:space-between;'><span>* Live / Dressed Bird Sales:</span><span>" + birdRev.toLocaleString() + " UGX</span></div>" +
+    "<div style='display:flex; justify-content:space-between;'><span>* Fresh Egg Tray Sales:</span><span>" + eggRev.toLocaleString() + " UGX</span></div>" +
+    "<div style='display:flex; justify-content:space-between;'><span>* Manure & Other Farm Income:</span><span>" + otherRev.toLocaleString() + " UGX</span></div>" +
+    "<div style='text-align:right; margin-top:4px;'>-----------------<br><strong>TOTAL FLOCK REVENUE: " + totalBatchRevenue.toLocaleString() + " UGX</strong></div>" +
+    "<div style='border-top:1px dashed #000; border-bottom:1px dashed #000; padding:4px 0; margin:6px 0;'><strong>4. NET PROFIT / LOSS & PER-BIRD COST</strong></div>" +
+    "<div style='display:flex; justify-content:space-between; color:" + plColor + "; font-size:13px;'><strong>* NET PROFIT / LOSS:</strong><strong>" + (netPL >= 0 ? "+" : "") + netPL.toLocaleString() + " UGX " + plTag + "</strong></div>" +
+    "<div style='display:flex; justify-content:space-between;'><span>* Return on Investment (ROI):</span><span>" + (netPL >= 0 ? "+" : "") + roiPct + "%</span></div>" +
+    "<div style='display:flex; justify-content:space-between;'><span>* Break-Even Cost Per Bird:</span><span><strong>" + costPerBird.toLocaleString() + " UGX / bird</strong></span></div>" +
+    "<div style='border-bottom:2px solid #000; margin-top:6px;'></div></div>";
 
   document.getElementById("btnShareBatchWa").onclick = function() {
-    let msg = encodeURIComponent("*" + businessName + " — BATCH P&L REPORT*\nBatch: " + f.name + "\nTotal Revenue: UGX " + totalBatchRevenue.toLocaleString() + "\nTotal Expenses: UGX " + totalBatchExpenses.toLocaleString() + "\n*" + plLabel + ": UGX " + netProfitLoss.toLocaleString() + "*\nMortality Rate: " + mortRate + "%\nCost Per Bird: UGX " + costPerBird.toLocaleString());
+    let msg = encodeURIComponent("*" + businessName + " — POULTRY FLOCK P&L*\nBatch: " + f.name + "\nPlaced: " + f.startQty + " | Live: " + f.aliveQty + " | Mortality: " + mortRate + "%\nTotal Expenses: " + totalBatchExpenses.toLocaleString() + " UGX\nTotal Revenue: " + totalBatchRevenue.toLocaleString() + " UGX\n*Net P&L: " + netPL.toLocaleString() + " UGX " + plTag + "*\nCost/Bird: " + costPerBird.toLocaleString() + " UGX");
     window.open("https://wa.me/?text=" + msg, "_blank");
   };
 
   openPage("MORE");
   document.getElementById("poultryBatchReportCard").classList.remove("hidden");
 }
+
 
 function renderPoultryFlocks() {
   let container = document.getElementById("poultryFlockList");
@@ -1893,7 +1925,6 @@ function logCattleExpense(idx) {
     renderCattleHerd();
   }
 }
-
 function generateCattleReport(idx) {
   let c = cattleList[idx];
   let daysOnFarm = Math.max(1, getFlockAgeDays(c.acquiredDate));
@@ -1901,72 +1932,97 @@ function generateCattleReport(idx) {
   let avgMilkPerDay = ((c.totalMilkLiters || 0) / daysOnFarm).toFixed(1);
 
   let totalCowExp = 0;
-  let expLines = "";
+  let expRows = "";
   let eLog = c.expenseLog || new Array();
   for (let i = 0; i < eLog.length; i++) {
-    totalCowExp += (eLog[i].amount || 0);
-    expLines += "• " + eLog[i].category + ": " + (eLog[i].amount || 0).toLocaleString() + " UGX<br>";
+    let eAmt = eLog[i].amount || 0;
+    totalCowExp += eAmt;
+    expRows += "<div style='display:flex; justify-content:space-between;'><span>* " + eLog[i].category + ":</span><span>" + eAmt.toLocaleString() + " UGX</span></div>";
   }
 
-  let totalCowRev = 0;
-  let revLines = "";
+  let milkRev = 0;
+  let calfRev = 0;
+  let liveRev = 0;
+  let milkLitersSold = 0;
+
   for (let s = 0; s < sales.length; s++) {
     if (sales[s].cattleTagId === c.tagId) {
-      totalCowRev += (sales[s].amount || 0);
-      revLines += "• " + sales[s].name + " (" + sales[s].qty + "): " + sales[s].amount.toLocaleString() + " UGX<br>";
+      let amt = sales[s].amount || 0;
+      let nm = (sales[s].name || "").toLowerCase();
+      if (nm.indexOf("milk") !== -1) {
+        milkRev += amt;
+        milkLitersSold += (sales[s].qty || 0);
+      } else if (nm.indexOf("calf") !== -1) {
+        calfRev += amt;
+      } else {
+        liveRev += amt;
+      }
     }
   }
 
+  let totalCowRev = milkRev + calfRev + liveRev;
   let netPL = totalCowRev - totalCowExp;
   let roiPct = totalCowExp > 0 ? ((netPL / totalCowExp) * 100).toFixed(1) : "0.0";
   let ongoingCareCost = Math.max(0, totalCowExp - (c.purchasePrice || 0));
   let dailyCareCost = Math.round(ongoingCareCost / daysOnFarm);
   let plColor = netPL >= 0 ? "#15803d" : "#b91c1c";
-  let plTag = netPL >= 0 ? "[PROFIT]" : "[LOSS / UNREALIZED]";
+  let plTag = netPL >= 0 ? "[PROFIT]" : "[LOSS]";
 
-  let purposeMetricHtml = "";
+  let healthSummaryList = new Array();
+  let hLog = c.healthLog || new Array();
+  for (let h = 0; h < hLog.length; h++) {
+    if (healthSummaryList.indexOf(hLog[h].type) === -1) healthSummaryList.push(hLog[h].type);
+  }
+  let healthText = hLog.length + " Treatments" + (healthSummaryList.length > 0 ? (" (" + healthSummaryList.join(", ") + ")") : "");
+
+  let purposeRows = "";
   if (c.purpose === "DAIRY") {
     let breakEvenLiters = (dailyCareCost / 1200).toFixed(1);
-    let milkFlag = parseFloat(avgMilkPerDay) < parseFloat(breakEvenLiters) ? " ⚠️ (Below break-even!)" : " ✓";
-    purposeMetricHtml =
-      "• Daily Feed & Care Cost: " + dailyCareCost.toLocaleString() + " UGX / day<br>" +
-      "• Break-Even Milk Needed: <strong>" + breakEvenLiters + " Liters / day</strong>" + milkFlag;
+    let flagTxt = parseFloat(avgMilkPerDay) < parseFloat(breakEvenLiters) ? " ⚠️ LOW" : "";
+    purposeRows =
+      "<div style='display:flex; justify-content:space-between;'><span>* Daily Feed & Care Cost:</span><span>" + dailyCareCost.toLocaleString() + " UGX / day</span></div>" +
+      "<div style='display:flex; justify-content:space-between;'><span>* Break-Even Milk Needed:</span><span><strong>" + breakEvenLiters + " Liters / day" + flagTxt + "</strong></span></div>";
   } else {
-    purposeMetricHtml =
-      "• Current Break-Even Sale Price: <strong>" + totalCowExp.toLocaleString() + " UGX</strong> (Must sell above this to profit)";
+    purposeRows =
+      "<div style='display:flex; justify-content:space-between;'><span>* Daily Feed & Care Cost:</span><span>" + dailyCareCost.toLocaleString() + " UGX / day</span></div>" +
+      "<div style='display:flex; justify-content:space-between;'><span>* Break-Even Sale Price:</span><span><strong>" + totalCowExp.toLocaleString() + " UGX</strong></span></div>";
   }
 
+  let statusLabel = c.status === "ACTIVE" ? (c.purpose === "DAIRY" ? "ACTIVE (Lactating)" : "ACTIVE (Fattening)") : c.status;
+
   document.getElementById("cattleRepBody").innerHTML =
-    "<strong>Ear Tag ID:</strong> " + c.tagId + " | <strong>Purpose:</strong> " + c.purpose + "<br>" +
-    "<strong>Animal:</strong> " + c.name + " (" + c.breed + ") | <strong>Status:</strong> " + c.status + "<br>" +
-    "<strong>Acquired:</strong> " + c.acquiredDate + " | <strong>Days on Farm:</strong> " + daysOnFarm + " Days" +
-    "<hr style='border:0; border-top:1px dashed #000;'>" +
-    "<strong>1. PRODUCTION & HEALTH SUMMARY</strong><br>" +
-    "• Weight: " + c.currentWeight + " kg (" + (weightGain >= 0 ? "+" : "") + weightGain + " kg gained)<br>" +
-    (c.purpose === "DAIRY" ? ("• Total Milk: " + (c.totalMilkLiters || 0) + " Liters (Avg: " + avgMilkPerDay + " L/day)<br>") : "") +
-    "• Vet / Health Visits: " + (c.healthLog || new Array()).length + " Treatments" +
-    "<hr style='border:0; border-top:1px dashed #000;'>" +
-    "<strong>2. EXPENSES BREAKDOWN (MONEY OUT)</strong><br>" +
-    (expLines || "• No expenses logged.<br>") +
-    "<strong>TOTAL EXPENSES TO DATE: " + totalCowExp.toLocaleString() + " UGX</strong>" +
-    "<hr style='border:0; border-top:1px dashed #000;'>" +
-    "<strong>3. REVENUE BREAKDOWN (MONEY IN)</strong><br>" +
-    (revLines || "• No direct sales recorded yet.<br>") +
-    "<strong>TOTAL REVENUE TO DATE: " + totalCowRev.toLocaleString() + " UGX</strong>" +
-    "<hr style='border:0; border-top:1px dashed #000;'>" +
-    "<strong>4. NET PROFIT / LOSS & KEY RATIOS</strong><br>" +
-    "<span style='color:" + plColor + "; font-size:14px;'><strong>• NET P&L: " + (netPL >= 0 ? "+" : "") + netPL.toLocaleString() + " UGX " + plTag + "</strong></span><br>" +
-    "• Return on Investment (ROI): " + (netPL >= 0 ? "+" : "") + roiPct + "%<br>" +
-    purposeMetricHtml;
+    "<div style='border-top:2px solid #000; border-bottom:2px solid #000; padding:4px 0; margin-bottom:6px;'>" +
+    "<div style='display:flex; justify-content:space-between;'><span><strong>Ear Tag ID:</strong> " + c.tagId + "</span><span><strong>Category:</strong> CATTLE (" + c.purpose + ")</span></div>" +
+    "<div style='display:flex; justify-content:space-between;'><span><strong>Animal Name:</strong> " + c.name + " (" + c.breed + ")</span><span><strong>Status:</strong> " + statusLabel + "</span></div>" +
+    "<div style='display:flex; justify-content:space-between;'><span><strong>Date Acquired:</strong> " + c.acquiredDate + "</span><span><strong>Days on Farm:</strong> " + daysOnFarm + " Days</span></div>" +
+    "</div>" +
+    "<div style='border-bottom:1px dashed #000; padding-bottom:4px; margin-bottom:6px;'><strong>1. PRODUCTION & HEALTH SUMMARY</strong></div>" +
+    "* Current Weight:       " + c.currentWeight + " kg (" + (weightGain >= 0 ? "Gained +" : "") + weightGain + " kg since purchase)<br>" +
+    (c.purpose === "DAIRY" ? ("* Total Milk Produced:  " + (c.totalMilkLiters || 0).toLocaleString() + " Liters (Avg: " + avgMilkPerDay + " Liters / day)<br>") : "") +
+    "* Health / Vet Visits:  " + healthText +
+    "<div style='border-top:1px dashed #000; border-bottom:1px dashed #000; padding:4px 0; margin:6px 0;'><strong>2. EXPENSES BREAKDOWN (MONEY OUT)</strong></div>" +
+    (expRows || "* No expenses logged.<br>") +
+    "<div style='text-align:right; margin-top:4px;'>-----------------<br><strong>TOTAL EXPENSES TO DATE: " + totalCowExp.toLocaleString() + " UGX</strong></div>" +
+    "<div style='border-top:1px dashed #000; border-bottom:1px dashed #000; padding:4px 0; margin:6px 0;'><strong>3. REVENUE BREAKDOWN (MONEY IN)</strong></div>" +
+    "<div style='display:flex; justify-content:space-between;'><span>* Fresh Milk Sales (" + milkLitersSold.toLocaleString() + " L):</span><span>" + milkRev.toLocaleString() + " UGX</span></div>" +
+    "<div style='display:flex; justify-content:space-between;'><span>* Calf Sales:</span><span>" + calfRev.toLocaleString() + " UGX</span></div>" +
+    "<div style='display:flex; justify-content:space-between;'><span>* Live Animal Sale (" + (liveRev > 0 ? "Sold" : "Not yet sold") + "):</span><span>" + liveRev.toLocaleString() + " UGX</span></div>" +
+    "<div style='text-align:right; margin-top:4px;'>-----------------<br><strong>TOTAL REVENUE TO DATE: " + totalCowRev.toLocaleString() + " UGX</strong></div>" +
+    "<div style='border-top:1px dashed #000; border-bottom:1px dashed #000; padding:4px 0; margin:6px 0;'><strong>4. NET PROFIT / LOSS & KEY RATIOS</strong></div>" +
+    "<div style='display:flex; justify-content:space-between; color:" + plColor + "; font-size:13px;'><strong>* NET PROFIT / LOSS:</strong><strong>" + (netPL >= 0 ? "+" : "") + netPL.toLocaleString() + " UGX " + plTag + "</strong></div>" +
+    "<div style='display:flex; justify-content:space-between;'><span>* Return on Investment (ROI):</span><span>" + (netPL >= 0 ? "+" : "") + roiPct + "%</span></div>" +
+    purposeRows +
+    "<div style='border-bottom:2px solid #000; margin-top:6px;'></div>";
 
   document.getElementById("btnShareCattleWa").onclick = function() {
-    let msg = encodeURIComponent("*" + businessName + " — LIVESTOCK P&L (" + c.tagId + ")*\nAnimal: " + c.name + " (" + c.breed + " - " + c.purpose + ")\nTotal Expenses: " + totalCowExp.toLocaleString() + " UGX\nTotal Revenue: " + totalCowRev.toLocaleString() + " UGX\n*Net P&L: " + netPL.toLocaleString() + " UGX* (ROI: " + roiPct + "%)");
+    let msg = encodeURIComponent("*" + businessName + " — DUKABOOK LIVESTOCK P&L REPORT*\nEar Tag ID: " + c.tagId + " | " + c.name + " (" + c.breed + ")\nTOTAL EXPENSES: " + totalCowExp.toLocaleString() + " UGX\nTOTAL REVENUE: " + totalCowRev.toLocaleString() + " UGX\n*NET PROFIT/LOSS: " + (netPL >= 0 ? "+" : "") + netPL.toLocaleString() + " UGX " + plTag + "*\nROI: " + roiPct + "%");
     window.open("https://wa.me/?text=" + msg, "_blank");
   };
 
   openPage("MORE");
   document.getElementById("cattleLivestockReportCard").classList.remove("hidden");
 }
+
 
 function renderCattleHerd() {
   let container = document.getElementById("cattleAnimalsList");
