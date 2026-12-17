@@ -7,21 +7,18 @@ let stocks = JSON.parse(localStorage.getItem("shopStocks")) || [];
 let expenses = JSON.parse(localStorage.getItem("shopExpenses")) || [];
 let batches = JSON.parse(localStorage.getItem("shopBatches")) || [];
 let monthlyArchive = JSON.parse(localStorage.getItem("shopMonthlyArchive")) || [];
-let agentBalances = JSON.parse(localStorage.getItem("shopAgentBalances")) || {
-  cash: 0,
-  mtn: 0,
-  airtel: 0,
-  bank: 0
-};
+let agentBalances = JSON.parse(localStorage.getItem("shopAgentBalances")) || { cash: 0, mtn: 0, airtel: 0, bank: 0 };
 let poultryFlocks = JSON.parse(localStorage.getItem("shopPoultryFlocks")) || [];
 let poultryEggsCollected = parseInt(localStorage.getItem("shopPoultryEggsCollected")) || 0;
 let poultryFeedBagsUsed = parseFloat(localStorage.getItem("shopPoultryFeedBagsUsed")) || 0;
+let cattleList = JSON.parse(localStorage.getItem("shopCattleList")) || [];
 let cachedUserBusinesses = JSON.parse(localStorage.getItem("dukabookUserBusinesses")) || [];
 
 let ownerName = localStorage.getItem("shopOwnerName") || "";
 let ownerPhone = localStorage.getItem("shopOwnerPhone") || "";
 let businessName = localStorage.getItem("shopBusinessName") || "";
 let businessType = localStorage.getItem("shopBusinessType") || "RETAIL";
+let ownerAvatarPhoto = localStorage.getItem("shopOwnerAvatar") || "";
 let ownerPin = localStorage.getItem("shopOwnerPin") || "1234";
 let currentLang = localStorage.getItem("dukabookLang") || "EN";
 let hasPendingSync = localStorage.getItem("dukabookPendingSync") === "true";
@@ -31,7 +28,6 @@ let showProfit = false;
 
 let activeSalesFilter = "ALL";
 let activeStockFilter = "ALL";
-
 let activeDateKey = localStorage.getItem("dukabookActiveDateKey") || new Date().toDateString();
 let dayOpeningStamp = localStorage.getItem("dukabookOpeningStamp") || "";
 
@@ -45,10 +41,19 @@ let drawerCashExpected = 0;
 let trueNetProfit = 0;
 let totalExpectedStockSales = 0;
 let totalMabanjaOwed = 0;
-
 let agentDepositsTotal = 0;
 let agentWithdrawsTotal = 0;
 let agentGrossCommission = 0;
+
+function normalizeItemKey(rawText) {
+  return (rawText || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+let activeBusinessId = localStorage.getItem("shopBusinessId") || "";
+if (activeBusinessId === "" && businessName !== "") {
+  activeBusinessId = "BIZ-" + normalizeItemKey(businessName) + "-" + businessType;
+  localStorage.setItem("shopBusinessId", activeBusinessId);
+}
 
 function getCurrentDateTime() {
   let now = new Date();
@@ -61,7 +66,6 @@ if (dayOpeningStamp === "") {
   dayOpeningStamp = getCurrentDateTime();
   localStorage.setItem("dukabookOpeningStamp", dayOpeningStamp);
 }
-
 function checkAutomaticNewDay() {
   let todayKey = new Date().toDateString();
   if (activeDateKey !== todayKey) {
@@ -81,8 +85,8 @@ function checkAutomaticNewDay() {
     expenses = [];
     poultryEggsCollected = 0;
     poultryFeedBagsUsed = 0;
-    localStorage.setItem("shopSales", JSON.stringify(sales));
-    localStorage.setItem("shopExpenses", JSON.stringify(expenses));
+    localStorage.setItem("shopSales", "[]");
+    localStorage.setItem("shopExpenses", "[]");
     localStorage.setItem("shopPoultryEggsCollected", "0");
     localStorage.setItem("shopPoultryFeedBagsUsed", "0");
     activeDateKey = todayKey;
@@ -102,15 +106,9 @@ function compressImageFile(fileObj, callbackFn) {
       let w = img.width;
       let h = img.height;
       if (w > h) {
-        if (w > maxSide) {
-          h = Math.round(h * (maxSide / w));
-          w = maxSide;
-        }
+        if (w > maxSide) { h = Math.round(h * (maxSide / w)); w = maxSide; }
       } else {
-        if (h > maxSide) {
-          w = Math.round(w * (maxSide / h));
-          h = maxSide;
-        }
+        if (h > maxSide) { w = Math.round(w * (maxSide / h)); h = maxSide; }
       }
       canvas.width = w;
       canvas.height = h;
@@ -122,33 +120,20 @@ function compressImageFile(fileObj, callbackFn) {
   };
   reader.readAsDataURL(fileObj);
 }
+
 const LANG_DICT = {
-  EN: {
-    langBtn: "Luganda",
-    navHome: "Home",
-    navSales: "Sales",
-    navStock: "Stock",
-    navDebts: "Mabanja",
-    navMore: "More"
-  },
-  LUG: {
-    langBtn: "English",
-    navHome: "Awaka",
-    navSales: "Okutunda",
-    navStock: "Ebintu",
-    navDebts: "Amabanja",
-    navMore: "Ebirala"
-  }
+  EN: { langBtn: "Luganda", navHome: "Home", navSales: "Sales", navStock: "Stock", navDebts: "Mabanja", navMore: "More" },
+  LUG: { langBtn: "English", navHome: "Awaka", navSales: "Okutunda", navStock: "Ebintu", navDebts: "Amabanja", navMore: "Ebirala" }
 };
 
 const HELP_GUIDES = {
   SALES: {
-    EN: "<strong>Sales Screen Guide:</strong><br>1. Filter recent entries using <strong>All Sales</strong>, <strong>Mobile Money</strong>, or <strong>Cash</strong>.<br>2. Tap <strong>+ New Sale</strong> at the bottom to record a sale and auto-deduct stock.",
+    EN: "<strong>Sales Screen Guide:</strong><br>1. Filter recent entries using <strong>All Sales</strong>, <strong>Mobile Money</strong>, or <strong>Cash</strong>.<br>2. Tap <strong>+ New Sale</strong> at the bottom to record a sale linked to your stock, chicken batch, or cow ear tag.",
     LUG: "<strong>Okutunda:</strong><br>1. Londa <strong>All Sales</strong>, <strong>Mobile Money</strong>, oba <strong>Cash</strong> okulaba ebitundiddwa.<br>2. Nyiga <strong>+ New Sale</strong> wansi owandiike ky'otunze."
   },
   STOCK: {
-    EN: "<strong>Inventory & Flock Guide:</strong><br>1. Use the search bar or filter pills (<strong>In Stock</strong> / <strong>Low Stock</strong>) to check quantities.<br>2. Tap <strong>+ Add Item</strong> at the bottom to add products or poultry flocks.",
-    LUG: "<strong>Ebintu mu Stock / Ffaamu:</strong><br>1. Noonya ekintu oba nyiga <strong>Low Stock</strong> olabe ebikendedde.<br>2. Nyiga <strong>+ Add Item</strong> wansi okwongeramu ebintu oba enkoko."
+    EN: "<strong>Inventory, Flock & Herd Guide:</strong><br>1. Use the search bar or filter pills to check quantities, active flocks, or healthy/sick cattle.<br>2. Tap <strong>+ Add</strong> at the bottom to add products, flocks, or ear-tagged cows.",
+    LUG: "<strong>Ebintu mu Stock / Ffaamu:</strong><br>1. Noonya ekintu oba nyiga ku bupande waggulu okulaba ebikendedde.<br>2. Nyiga <strong>+ Add</strong> wansi okwongeramu ebintu, enkoko, oba ente."
   },
   DEBTS: {
     EN: "<strong>Mabanja (Credit) Guide:</strong><br>1. Tap <strong>Remind</strong> to send an automatic WhatsApp balance reminder.<br>2. Tap <strong>Pay</strong> when a customer pays—cash is added straight into today's sales!",
@@ -167,8 +152,7 @@ const HELP_GUIDES = {
 function toggleSectionHelp(sectionKey) {
   let guideObj = HELP_GUIDES[sectionKey] || HELP_GUIDES.SALES;
   let contentHtml = currentLang === "LUG" ? guideObj.LUG : guideObj.EN;
-  let boxId = "helpBox_" + sectionKey;
-  let box = document.getElementById(boxId);
+  let box = document.getElementById("helpBox_" + sectionKey);
   if (box) {
     if (box.classList.contains("hidden")) {
       box.style.cssText = "background:#eff6ff; border:1px solid #93c5fd; border-radius:12px; padding:10px 12px; font-size:12px; margin-bottom:12px; color:#1e293b; line-height:1.5;";
@@ -183,7 +167,6 @@ function toggleSectionHelp(sectionKey) {
 function togglePageHelp(sectionKey) {
   toggleSectionHelp(sectionKey);
 }
-
 function ensureSpotlightBannerExists() {
   let banner = document.getElementById("spotlightCoachBanner");
   let container = document.getElementById("mainAppContainer");
@@ -208,7 +191,6 @@ function updateSpotlightCoach() {
   let bSales = document.getElementById("bnavSALES");
   let bStock = document.getElementById("bnavSTOCK");
   let bMore = document.getElementById("bnavMORE");
-
   if (bSales) bSales.classList.remove("tour-glow");
   if (bStock) bStock.classList.remove("tour-glow");
   if (bMore) bMore.classList.remove("tour-glow");
@@ -224,19 +206,19 @@ function updateSpotlightCoach() {
         tourStep = 2;
         localStorage.setItem("dukabookTourStep", "2");
       } else {
-        titleEl.innerText = currentLang === "LUG" ? "Omutendera 1 ku 3: Teeka Ebintu mu Stock" : "Step 1 of 3: Add Stock or Flock";
-        descEl.innerText = currentLang === "LUG" ? "Nyiga ku 'Ebintu' (Stock) wansi okwongeramu ebintu byo oba okwegezaamu." : "Tap the glowing Stock tab at the bottom to add your items (or load sample data).";
+        titleEl.innerText = "Step 1 of 3: Add Stock, Flock or Cattle";
+        descEl.innerText = "Tap the glowing Stock/Herd tab at the bottom to add your items or load sample data.";
         if (bStock) bStock.classList.add("tour-glow");
       }
     }
     if (tourStep === 2) {
-      titleEl.innerText = currentLang === "LUG" ? "Omutendera 2 ku 3: Wandiika Okutunda" : "Step 2 of 3: Record Your First Sale";
-      descEl.innerText = currentLang === "LUG" ? "Nyiga ku 'Okutunda' (Sales) wansi oluvannyuma onyige '+ New Sale'." : "Tap the glowing Sales tab below and tap '+ New Sale' to record a transaction.";
+      titleEl.innerText = "Step 2 of 3: Record Your First Sale";
+      descEl.innerText = "Tap the glowing Sales tab below and tap '+ New Sale' to record a transaction.";
       if (bSales) bSales.classList.add("tour-glow");
     }
     if (tourStep === 3) {
-      titleEl.innerText = currentLang === "LUG" ? "Omutendera 3 ku 3: Laba Alipoota & Ddrowa" : "Step 3 of 3: Check Closing Report & Cash Count";
-      descEl.innerText = currentLang === "LUG" ? "Nyiga ku 'Ebirala' (More) obale ssente mu ddrowa n'okuweereza alipoota ku WhatsApp!" : "Tap the glowing More tab to count your cash drawer and send your WhatsApp report!";
+      titleEl.innerText = "Step 3 of 3: Check Closing Report & Cash Count";
+      descEl.innerText = "Tap the glowing More tab to count your cash drawer and view P&L reports!";
       if (bMore) bMore.classList.add("tour-glow");
     }
   }
@@ -268,6 +250,7 @@ function restartSpotlightTour() {
 function restartGuidedTour() {
   restartSpotlightTour();
 }
+
 function closeAllSheets() {
   document.getElementById("newEntrySheet").classList.add("hidden");
   document.getElementById("addItemSheet").classList.add("hidden");
@@ -279,6 +262,7 @@ function closeAllSheets() {
 function openNewEntrySheet() {
   populateSaleStockDropdown();
   if (businessType === "POULTRY") populatePoultryBatchDropdown();
+  if (businessType === "CATTLE") populateCattleTagDropdown();
   document.getElementById("newEntrySheet").classList.remove("hidden");
 }
 
@@ -298,7 +282,6 @@ function openAddBusinessSheet() {
 function openNewBatchSheet() {
   document.getElementById("newBatchSheet").classList.remove("hidden");
 }
-
 function applyBusinessTypeUI() {
   let d = LANG_DICT[currentLang] || LANG_DICT.EN;
   document.getElementById("lblNavHome").innerText = d.navHome;
@@ -316,8 +299,11 @@ function applyBusinessTypeUI() {
   let poultryFlockList = document.getElementById("poultryFlockList");
   let poultryFlockForm = document.getElementById("poultryFlockFormWrap");
   let poultryVacMgr = document.getElementById("poultryVaccineManager");
+  let cattleListEl = document.getElementById("cattleAnimalsList");
+  let cattleFormEl = document.getElementById("cattleAddFormWrap");
   let stdBatchMgr = document.getElementById("standardBatchManager");
   let pBatchWrap = document.getElementById("poultryBatchSaleWrap");
+  let cTagWrap = document.getElementById("cattleTagSaleWrap");
 
   let stockPicker = document.getElementById("stockPickerWrapper");
   let servicePresets = document.getElementById("serviceQuickPresets");
@@ -334,8 +320,11 @@ function applyBusinessTypeUI() {
   poultryFlockList.classList.add("hidden");
   poultryFlockForm.classList.add("hidden");
   poultryVacMgr.classList.add("hidden");
+  if (cattleListEl) cattleListEl.classList.add("hidden");
+  if (cattleFormEl) cattleFormEl.classList.add("hidden");
   stdBatchMgr.classList.remove("hidden");
   if (pBatchWrap) pBatchWrap.classList.add("hidden");
+  if (cTagWrap) cTagWrap.classList.add("hidden");
 
   stockPicker.classList.remove("hidden");
   servicePresets.classList.add("hidden");
@@ -343,17 +332,22 @@ function applyBusinessTypeUI() {
   qtyPortionWrap.classList.remove("hidden");
   costWrap.classList.remove("hidden");
 
+  document.getElementById("stockFilterPills").innerHTML =
+    "<button type='button' class='filter-pill active' onclick=\"setStockFilter('ALL', this)\">All Items</button>" +
+    "<button type='button' class='filter-pill' onclick=\"setStockFilter('IN_STOCK', this)\">In Stock</button>" +
+    "<button type='button' class='filter-pill' onclick=\"setStockFilter('LOW', this)\">Low Stock</button>";
+
   if (businessType === "POULTRY") {
     document.getElementById("lblNavSales").innerText = "Farm Sales";
     document.getElementById("lblNavStock").innerText = "Flock";
     document.getElementById("titlePageSales").innerText = "Farm Sales";
-    document.getElementById("subPageSales").innerText = "Track eggs, broilers & farm income";
+    document.getElementById("subPageSales").innerText = "Track eggs, broilers & batch revenue";
     document.getElementById("titlePageStock").innerText = "Flock & Stock";
-    document.getElementById("subPageStock").innerText = "Track live birds, mortality & egg trays";
+    document.getElementById("subPageStock").innerText = "Track chicken batches, mortality & egg trays";
     document.getElementById("sheetEntryTitle").innerText = "Record Farm Sale";
-    document.getElementById("sheetItemTitle").innerText = "Add Chicken Flock or Product";
+    document.getElementById("sheetItemTitle").innerText = "Add Chicken Batch or Product";
     document.getElementById("btnOpenNewSale").innerText = "+ Record Farm Sale";
-    document.getElementById("btnOpenAddItem").innerText = "+ Add Flock / Farm Product";
+    document.getElementById("btnOpenAddItem").innerText = "+ Add Chicken Batch / Product";
     poultryEggBar.classList.remove("hidden");
     poultryFlockList.classList.remove("hidden");
     poultryFlockForm.classList.remove("hidden");
@@ -367,6 +361,31 @@ function applyBusinessTypeUI() {
       "<button type='button' class='portion-btn' onclick=\"fillServicePreset('Broiler Chicken', 15000)\">1 Broiler (15k)</button>" +
       "<button type='button' class='portion-btn' onclick=\"fillServicePreset('Off-Layer Chicken', 13000)\">Off-Layer (13k)</button>" +
       "<button type='button' class='portion-btn' onclick=\"fillServicePreset('Chicken Manure Sack', 8000)\">Manure Sack (8k)</button>";
+  } else if (businessType === "CATTLE") {
+    document.getElementById("lblNavSales").innerText = "Cattle Sales";
+    document.getElementById("lblNavStock").innerText = "Herd";
+    document.getElementById("titlePageSales").innerText = "Milk & Cattle Sales";
+    document.getElementById("subPageSales").innerText = "Track milk liters, calves & live cattle sales";
+    document.getElementById("titlePageStock").innerText = "Cattle Herd (Ear Tags)";
+    document.getElementById("subPageStock").innerText = "Individual ear-tag tracking, health & weight";
+    document.getElementById("sheetEntryTitle").innerText = "Record Milk or Cattle Sale";
+    document.getElementById("sheetItemTitle").innerText = "Add New Cow / Ear Tag";
+    document.getElementById("btnOpenNewSale").innerText = "+ Record Milk / Cattle Sale";
+    document.getElementById("btnOpenAddItem").innerText = "+ Add Cattle Ear Tag";
+    if (cTagWrap) cTagWrap.classList.remove("hidden");
+    if (cattleListEl) cattleListEl.classList.remove("hidden");
+    if (cattleFormEl) cattleFormEl.classList.remove("hidden");
+    stdBatchMgr.classList.add("hidden");
+    populateCattleTagDropdown();
+    document.getElementById("stockFilterPills").innerHTML =
+      "<button type='button' class='filter-pill active' onclick=\"setStockFilter('ALL', this)\">All Cattle</button>" +
+      "<button type='button' class='filter-pill' onclick=\"setStockFilter('IN_STOCK', this)\">Healthy / Active</button>" +
+      "<button type='button' class='filter-pill' onclick=\"setStockFilter('LOW', this)\">Sick / Alert</button>";
+    servicePresets.classList.remove("hidden");
+    document.getElementById("servicePresetButtons").innerHTML =
+      "<button type='button' class='portion-btn' onclick=\"fillServicePreset('Fresh Milk (Litre)', 1200)\">Fresh Milk (1,200/L)</button>" +
+      "<button type='button' class='portion-btn' onclick=\"fillServicePreset('Bull Calf Sale', 450000)\">Bull Calf (450k)</button>" +
+      "<button type='button' class='portion-btn' onclick=\"fillServicePreset('Live Cow / Bull Sale', 1800000)\">Live Animal Sale</button>";
   } else if (businessType === "MOMO_AGENT") {
     document.getElementById("lblNavSales").innerText = "Ledger";
     document.getElementById("lblNavStock").innerText = "Floats";
@@ -436,200 +455,63 @@ function toggleLanguage() {
   updateStockScreen();
   updateDebtScreen();
 }
-function applyBusinessBranding() {
-  let displayTitle = businessName !== "" ? businessName : "DukaBook Co-Manager";
-  document.getElementById("repShopHeader").innerText = displayTitle + " — CLOSING REPORT";
-  document.title = displayTitle + " — DukaBook";
-  let verEl = document.getElementById("footerAppVersion");
-  if (verEl) verEl.innerText = APP_VERSION;
-}
-
-function checkOnboardingStatus() {
-  if (ownerName === "" || ownerPhone === "" || businessName === "") {
-    document.getElementById("onboardingGate").classList.remove("hidden");
-    document.getElementById("mainAppContainer").classList.add("hidden");
-    document.getElementById("bottomNavBar").classList.add("hidden");
+function promptOwnerAvatarOrMore() {
+  let choice = confirm("Tap OK to upload/change your Owner Profile Photo, or Cancel to open More & Settings.");
+  if (choice) {
+    document.getElementById("ownerAvatarInput").click();
   } else {
-    document.getElementById("onboardingGate").classList.add("hidden");
-    document.getElementById("mainAppContainer").classList.remove("hidden");
-    document.getElementById("bottomNavBar").classList.remove("hidden");
-    document.getElementById("ownerNameInput").value = ownerName;
-    document.getElementById("shopNameInput").value = businessName;
-    document.getElementById("ownerPhoneInput").value = ownerPhone;
-    document.getElementById("settingsBusinessType").value = businessType;
-    updateSpotlightCoach();
-    fetchUserBusinessesSilently();
+    openPage("MORE");
   }
 }
 
-function completeRegistration() {
-  let rType = document.getElementById("regBusinessType").value;
-  let rName = document.getElementById("regOwnerName").value.trim();
-  let rPhone = document.getElementById("regOwnerPhone").value.trim();
-  let rShop = document.getElementById("regShopName").value.trim();
-  if (rName !== "" && rPhone !== "" && rShop !== "") {
-    businessType = rType;
-    ownerName = rName;
-    ownerPhone = rPhone;
-    businessName = rShop;
-    tourStep = 1;
-    tourDismissed = false;
-    localStorage.setItem("shopBusinessType", businessType);
-    localStorage.setItem("shopOwnerName", ownerName);
-    localStorage.setItem("shopOwnerPhone", ownerPhone);
-    localStorage.setItem("shopBusinessName", businessName);
-    localStorage.setItem("dukabookTourStep", "1");
-    localStorage.setItem("dukabookTourDismissed", "false");
-    applyBusinessBranding();
-    applyBusinessTypeUI();
-    checkOnboardingStatus();
-    markDataChanged();
-    updateHomeScreen();
-  } else {
-    alert("Please enter your Full Name, Phone Number, and Business Name.");
+function handleOwnerAvatarUpload(event) {
+  let file = event.target.files[0];
+  if (file) {
+    compressImageFile(file, function(compressedImg) {
+      ownerAvatarPhoto = compressedImg;
+      localStorage.setItem("shopOwnerAvatar", ownerAvatarPhoto);
+      markDataChanged();
+      updateHomeScreen();
+    });
   }
 }
 
-function createAdditionalBusiness() {
-  let bType = document.getElementById("newBizType").value;
-  let bName = document.getElementById("newBizName").value.trim();
-  if (bName !== "") {
-    triggerCloudBackup(false);
-    businessType = bType;
-    businessName = bName;
-    sales = [];
-    debts = [];
-    stocks = [];
-    expenses = [];
-    batches = [];
-    poultryFlocks = [];
-    monthlyArchive = [];
-    agentBalances = { cash: 0, mtn: 0, airtel: 0, bank: 0 };
+function getUniqueUserBusinesses() {
+  let seenKeys = {};
+  let uniqueList = [];
+  let currentKey = normalizeItemKey(businessName) + "_" + businessType;
+  seenKeys[currentKey] = true;
+  uniqueList.push({
+    businessId: activeBusinessId || ("BIZ-" + currentKey),
+    businessName: businessName,
+    businessType: businessType,
+    isCurrent: true
+  });
 
-    localStorage.setItem("shopBusinessType", businessType);
-    localStorage.setItem("shopBusinessName", businessName);
-    localStorage.setItem("shopSales", "[]");
-    localStorage.setItem("shopDebts", "[]");
-    localStorage.setItem("shopStocks", "[]");
-    localStorage.setItem("shopExpenses", "[]");
-    localStorage.setItem("shopBatches", "[]");
-    localStorage.setItem("shopPoultryFlocks", "[]");
-    localStorage.setItem("shopMonthlyArchive", "[]");
-    localStorage.setItem("shopAgentBalances", JSON.stringify(agentBalances));
-
-    closeAllSheets();
-    document.getElementById("newBizName").value = "";
-    applyBusinessBranding();
-    applyBusinessTypeUI();
-    markDataChanged();
-    updateHomeScreen();
-    updateSalesScreen();
-    updateStockScreen();
-    updateDebtScreen();
-    alert("Created and switched to: " + businessName);
-  } else {
-    alert("Please enter the new business name.");
-  }
-}
-
-function openPage(pageName) {
-  document.getElementById("pageHome").classList.add("hidden");
-  document.getElementById("pageSales").classList.add("hidden");
-  document.getElementById("pageStock").classList.add("hidden");
-  document.getElementById("pageDebt").classList.add("hidden");
-  document.getElementById("pageMore").classList.add("hidden");
-
-  document.getElementById("bnavHOME").classList.remove("active");
-  document.getElementById("bnavSALES").classList.remove("active");
-  document.getElementById("bnavSTOCK").classList.remove("active");
-  document.getElementById("bnavDEBTS").classList.remove("active");
-  document.getElementById("bnavMORE").classList.remove("active");
-
-  if (pageName === "HOME") {
-    document.getElementById("pageHome").classList.remove("hidden");
-    document.getElementById("bnavHOME").classList.add("active");
-    updateHomeScreen();
-  } else if (pageName === "SALES") {
-    document.getElementById("pageSales").classList.remove("hidden");
-    document.getElementById("bnavSALES").classList.add("active");
-    updateSalesScreen();
-  } else if (pageName === "STOCK") {
-    document.getElementById("pageStock").classList.remove("hidden");
-    document.getElementById("bnavSTOCK").classList.add("active");
-    updateStockScreen();
-  } else if (pageName === "DEBTS") {
-    document.getElementById("pageDebt").classList.remove("hidden");
-    document.getElementById("bnavDEBTS").classList.add("active");
-    updateDebtScreen();
-  } else {
-    document.getElementById("pageMore").classList.remove("hidden");
-    document.getElementById("bnavMORE").classList.add("active");
-    if (tourStep === 3) dismissSpotlightTour();
-    if (businessType === "POULTRY") renderPoultryVaccines();
-    updateBatchScreen();
-    updateReportsScreen();
-  }
-}
-
-function calculateTotals() {
-  cashSalesTotal = 0;
-  mtnSalesTotal = 0;
-  airtelSalesTotal = 0;
-  cardSalesTotal = 0;
-  let grossProfit = 0;
-  expensesGrandTotal = 0;
-  totalExpectedStockSales = 0;
-  totalMabanjaOwed = 0;
-  agentDepositsTotal = 0;
-  agentWithdrawsTotal = 0;
-  agentGrossCommission = 0;
-
-  for (let j = 0; j < expenses.length; j++) {
-    expensesGrandTotal += expenses[j].amount;
-  }
-
-  for (let i = 0; i < sales.length; i++) {
-    let s = sales[i];
-    if (s.isAgentTx) {
-      agentGrossCommission += (s.commission || 0);
-      if (s.txType === "WITHDRAW") {
-        agentWithdrawsTotal += s.amount;
-      } else {
-        agentDepositsTotal += s.amount;
-      }
-    } else {
-      if (s.method === "CASH") {
-        cashSalesTotal += s.amount;
-      } else if (s.method === "MTN" || s.method === "MOMO") {
-        mtnSalesTotal += s.amount;
-      } else if (s.method === "AIRTEL") {
-        airtelSalesTotal += s.amount;
-      } else if (s.method === "CARD") {
-        cardSalesTotal += s.amount;
-      } else {
-        mtnSalesTotal += s.amount;
-      }
-      grossProfit += (s.amount - (s.cost || 0));
+  for (let i = 0; i < cachedUserBusinesses.length; i++) {
+    let item = cachedUserBusinesses[i];
+    let parsedType = item.businessType || "RETAIL";
+    if (item.fullBackupJson) {
+      try {
+        let p = JSON.parse(item.fullBackupJson);
+        if (p.businessType) parsedType = p.businessType;
+      } catch (e) {}
+    }
+    let key = normalizeItemKey(item.businessName || "") + "_" + parsedType;
+    if (key !== "_" && !seenKeys[key]) {
+      seenKeys[key] = true;
+      uniqueList.push({
+        businessId: "BIZ-" + key,
+        businessName: item.businessName,
+        businessType: parsedType,
+        rawCloudObj: item,
+        isCurrent: false
+      });
     }
   }
-
-  for (let k = 0; k < stocks.length; k++) {
-    totalExpectedStockSales += Math.round(stocks[k].qty * stocks[k].price);
-  }
-
-  for (let m = 0; m < debts.length; m++) {
-    totalMabanjaOwed += debts[m].amount;
-  }
-
-  allSalesTotal = cashSalesTotal + mtnSalesTotal + airtelSalesTotal + cardSalesTotal;
-  if (businessType === "MOMO_AGENT") {
-    drawerCashExpected = (agentBalances.cash || 0) - expensesGrandTotal;
-    trueNetProfit = agentGrossCommission - expensesGrandTotal;
-  } else {
-    drawerCashExpected = cashSalesTotal - expensesGrandTotal;
-    trueNetProfit = grossProfit - expensesGrandTotal;
-  }
+  return uniqueList;
 }
+
 function applyBusinessBranding() {
   let displayTitle = businessName !== "" ? businessName : "DukaBook Co-Manager";
   let repHeader = document.getElementById("repShopHeader");
@@ -663,12 +545,18 @@ function completeRegistration() {
   let rPhone = document.getElementById("regOwnerPhone").value.trim();
   let rShop = document.getElementById("regShopName").value.trim();
   if (rName !== "" && rPhone !== "" && rShop !== "") {
+    if (rType === "MOMO_AGENT") {
+      let lineLabel = prompt("Enter Mobile Money Line / Booth Label (e.g. MTN Kira Road or Airtel Booth 1):", rShop);
+      if (lineLabel && lineLabel.trim() !== "") rShop = lineLabel.trim();
+    }
     businessType = rType;
     ownerName = rName;
     ownerPhone = rPhone;
     businessName = rShop;
+    activeBusinessId = "BIZ-" + normalizeItemKey(businessName) + "-" + businessType;
     tourStep = 1;
     tourDismissed = false;
+    localStorage.setItem("shopBusinessId", activeBusinessId);
     localStorage.setItem("shopBusinessType", businessType);
     localStorage.setItem("shopOwnerName", ownerName);
     localStorage.setItem("shopOwnerPhone", ownerPhone);
@@ -689,18 +577,36 @@ function createAdditionalBusiness() {
   let bType = document.getElementById("newBizType").value;
   let bName = document.getElementById("newBizName").value.trim();
   if (bName !== "") {
+    if (bType === "MOMO_AGENT") {
+      let lineLabel = prompt("Enter unique Mobile Money Line / Booth Label (e.g. Airtel Booth 2):", bName);
+      if (lineLabel && lineLabel.trim() !== "") bName = lineLabel.trim();
+    }
+    let candidateKey = normalizeItemKey(bName) + "_" + bType;
+    let existingList = getUniqueUserBusinesses();
+    for (let i = 0; i < existingList.length; i++) {
+      if ((normalizeItemKey(existingList[i].businessName) + "_" + existingList[i].businessType) === candidateKey) {
+        alert("You already have '" + bName + "' under this category! Switching to it instead.");
+        if (!existingList[i].isCurrent && existingList[i].rawCloudObj) applyRestoredShopObject(existingList[i].rawCloudObj);
+        closeAllSheets();
+        return;
+      }
+    }
+
     triggerCloudBackup(false);
     businessType = bType;
     businessName = bName;
+    activeBusinessId = "BIZ-" + candidateKey;
     sales = [];
     debts = [];
     stocks = [];
     expenses = [];
     batches = [];
     poultryFlocks = [];
+    cattleList = [];
     monthlyArchive = [];
     agentBalances = { cash: 0, mtn: 0, airtel: 0, bank: 0 };
 
+    localStorage.setItem("shopBusinessId", activeBusinessId);
     localStorage.setItem("shopBusinessType", businessType);
     localStorage.setItem("shopBusinessName", businessName);
     localStorage.setItem("shopSales", "[]");
@@ -709,6 +615,7 @@ function createAdditionalBusiness() {
     localStorage.setItem("shopExpenses", "[]");
     localStorage.setItem("shopBatches", "[]");
     localStorage.setItem("shopPoultryFlocks", "[]");
+    localStorage.setItem("shopCattleList", "[]");
     localStorage.setItem("shopMonthlyArchive", "[]");
     localStorage.setItem("shopAgentBalances", JSON.stringify(agentBalances));
 
@@ -765,6 +672,7 @@ function openPage(pageName) {
     updateReportsScreen();
   }
 }
+
 function calculateTotals() {
   cashSalesTotal = 0;
   mtnSalesTotal = 0;
@@ -786,23 +694,14 @@ function calculateTotals() {
     let s = sales[i];
     if (s.isAgentTx) {
       agentGrossCommission += (s.commission || 0);
-      if (s.txType === "WITHDRAW") {
-        agentWithdrawsTotal += s.amount;
-      } else {
-        agentDepositsTotal += s.amount;
-      }
+      if (s.txType === "WITHDRAW") agentWithdrawsTotal += s.amount;
+      else agentDepositsTotal += s.amount;
     } else {
-      if (s.method === "CASH") {
-        cashSalesTotal += s.amount;
-      } else if (s.method === "MTN" || s.method === "MOMO") {
-        mtnSalesTotal += s.amount;
-      } else if (s.method === "AIRTEL") {
-        airtelSalesTotal += s.amount;
-      } else if (s.method === "CARD") {
-        cardSalesTotal += s.amount;
-      } else {
-        mtnSalesTotal += s.amount;
-      }
+      if (s.method === "CASH") cashSalesTotal += s.amount;
+      else if (s.method === "MTN" || s.method === "MOMO") mtnSalesTotal += s.amount;
+      else if (s.method === "AIRTEL") airtelSalesTotal += s.amount;
+      else if (s.method === "CARD") cardSalesTotal += s.amount;
+      else mtnSalesTotal += s.amount;
       grossProfit += (s.amount - (s.cost || 0));
     }
   }
@@ -830,10 +729,14 @@ function updateHomeScreen() {
   let greetingEl = document.getElementById("homeOwnerGreeting");
   let avatarEl = document.getElementById("ownerAvatarBadge");
   if (greetingEl) greetingEl.innerText = ownerName || "Owner";
-  if (avatarEl && ownerName) {
-    let parts = ownerName.trim().split(" ");
-    let initials = parts[0].charAt(0).toUpperCase() + (parts.length > 1 ? parts[1].charAt(0).toUpperCase() : "");
-    avatarEl.innerText = initials;
+  if (avatarEl) {
+    if (ownerAvatarPhoto && ownerAvatarPhoto !== "") {
+      avatarEl.innerHTML = "<img src='" + ownerAvatarPhoto + "' style='width:100%; height:100%; object-fit:cover; border-radius:50%;' alt='Owner'>";
+    } else if (ownerName) {
+      let parts = ownerName.trim().split(" ");
+      let initials = parts[0].charAt(0).toUpperCase() + (parts.length > 1 ? parts[1].charAt(0).toUpperCase() : "");
+      avatarEl.innerText = initials;
+    }
   }
 
   if (businessType === "MOMO_AGENT") {
@@ -845,6 +748,20 @@ function updateHomeScreen() {
     document.getElementById("homeTile1Lbl").innerText = "Transactions Today";
     document.getElementById("homeTile2Val").innerText = "UGX " + agentGrossCommission.toLocaleString();
     document.getElementById("homeTile2Lbl").innerText = "Commission Earned";
+  } else if (businessType === "CATTLE") {
+    let activeCows = 0;
+    let alertCows = 0;
+    for (let c = 0; c < cattleList.length; c++) {
+      if (cattleList[c].status === "ACTIVE") activeCows++;
+      if (cattleList[c].status === "TREATMENT" || cattleList[c].status === "ALERT") alertCows++;
+    }
+    document.getElementById("homeHeroLabel").innerText = "Today's Cattle & Milk Sales";
+    document.getElementById("homeHeroValue").innerText = "UGX " + allSalesTotal.toLocaleString();
+    document.getElementById("homeHeroSubLeft").innerText = cattleList.length + " Ear-Tagged Animals";
+    document.getElementById("homeTile1Val").innerText = activeCows;
+    document.getElementById("homeTile1Lbl").innerText = alertCows > 0 ? (alertCows + " Sick / Alert") : "Healthy / Active";
+    document.getElementById("homeTile2Val").innerText = "UGX " + totalMabanjaOwed.toLocaleString();
+    document.getElementById("homeTile2Lbl").innerText = "Unpaid Milk/Cattle Credit";
   } else if (businessType === "POULTRY") {
     let pStats = getPoultrySummaryStats();
     document.getElementById("homeHeroLabel").innerText = "Today's Farm Sales";
@@ -879,18 +796,17 @@ function updateHomeScreen() {
   document.getElementById("homeHeroSubRight").innerText = showProfit ? ("Net Profit: UGX " + trueNetProfit.toLocaleString()) : "Net Profit: *** (PIN)";
 
   let bizListEl = document.getElementById("homeYourBusinessesList");
-  let listToRender = cachedUserBusinesses.length > 0 ? cachedUserBusinesses : [{ businessName: businessName, businessType: businessType, isCurrent: true }];
+  let uniqueBiz = getUniqueUserBusinesses();
   let cardsHtml = "";
 
-  for (let b = 0; b < listToRender.length; b++) {
-    let item = listToRender[b];
-    let isCurrent = (item.businessName === businessName);
-    let badgeHtml = isCurrent ? "<span class='status-badge-ok'>Active Now</span>" : "<span class='mini-btn'>Tap to Switch</span>";
-    let clickAction = isCurrent ? "openPage('SALES')" : ("switchToCachedBusiness(" + b + ")");
+  for (let b = 0; b < uniqueBiz.length; b++) {
+    let item = uniqueBiz[b];
+    let badgeHtml = item.isCurrent ? "<span class='status-badge-ok'>Active Now</span>" : "<span class='mini-btn'>Tap to Switch</span>";
+    let clickAction = item.isCurrent ? "openPage('SALES')" : ("switchToUniqueBusiness(" + b + ")");
     cardsHtml += "<div class='item-card' style='cursor:pointer;' onclick=\"" + clickAction + "\">";
     cardsHtml += "<div class='item-card-left'>";
     cardsHtml += "<div class='item-icon-box'>" + (item.businessName || "DB").charAt(0).toUpperCase() + "</div>";
-    cardsHtml += "<div><p class='item-card-title'>" + (item.businessName || "My Business") + "</p>";
+    cardsHtml += "<div><p class='item-card-title'>" + (item.businessName || "My Business") + " <small style='color:#64748b;'>(" + item.businessType + ")</small></p>";
     cardsHtml += "<p class='item-card-sub'>" + badgeHtml + "</p></div>";
     cardsHtml += "</div>";
     cardsHtml += "<div class='item-card-right'><strong style='color:#1e3a8a; font-size:16px;'>&rsaquo;</strong></div>";
@@ -918,16 +834,32 @@ function fetchUserBusinessesSilently() {
   }
 }
 
-function switchToCachedBusiness(idx) {
-  if (cachedUserBusinesses[idx]) {
+function switchToUniqueBusiness(idx) {
+  let list = getUniqueUserBusinesses();
+  if (list[idx] && !list[idx].isCurrent && list[idx].rawCloudObj) {
     triggerCloudBackup(false);
-    applyRestoredShopObject(cachedUserBusinesses[idx]);
+    applyRestoredShopObject(list[idx].rawCloudObj);
   }
 }
+
 function updateStockAlertBanner() {
   let alertBox = document.getElementById("stockAlertBox");
   if (!alertBox) return;
-  if (businessType === "POULTRY") {
+  if (businessType === "CATTLE") {
+    let activeC = 0;
+    let alertC = 0;
+    for (let i = 0; i < cattleList.length; i++) {
+      if (cattleList[i].status === "ACTIVE") activeC++;
+      if (cattleList[i].status === "TREATMENT" || cattleList[i].status === "ALERT") alertC++;
+    }
+    if (alertC > 0) {
+      alertBox.className = "alert-banner";
+      alertBox.innerHTML = "⚠️ Cattle Alert: " + alertC + " animal(s) under treatment or due for care (" + activeC + " healthy/active)";
+    } else {
+      alertBox.className = "alert-ok";
+      alertBox.innerHTML = "Cattle Herd: <strong>" + cattleList.length + " Ear-Tagged Animals</strong> (" + activeC + " Healthy / Active)";
+    }
+  } else if (businessType === "POULTRY") {
     let pStats = getPoultrySummaryStats();
     alertBox.className = "alert-ok";
     alertBox.innerHTML = "Poultry Farm: <strong>" + pStats.totalAlive + " Live Birds</strong> (" + pStats.mortRate + "% mortality) • " + poultryEggsCollected + " Egg Trays Today";
@@ -959,9 +891,7 @@ function updateStockAlertBanner() {
 function setSalesFilter(filterCode, btnEl) {
   activeSalesFilter = filterCode;
   let pills = document.querySelectorAll("#salesFilterPills .filter-pill");
-  for (let i = 0; i < pills.length; i++) {
-    pills[i].classList.remove("active");
-  }
+  for (let i = 0; i < pills.length; i++) pills[i].classList.remove("active");
   if (btnEl) btnEl.classList.add("active");
   updateSalesScreen();
 }
@@ -1010,16 +940,8 @@ function recordAgentTransaction() {
     localStorage.setItem("shopAgentBalances", JSON.stringify(agentBalances));
 
     sales.unshift({
-      isAgentTx: true,
-      txType: txType,
-      network: netCode,
-      name: txType + " (" + custRef + ")",
-      category: netCode + " " + txType,
-      qty: 1,
-      amount: txAmt,
-      commission: commAmt,
-      method: netCode,
-      recordedAt: getCurrentDateTime()
+      isAgentTx: true, txType: txType, network: netCode, name: txType + " (" + custRef + ")",
+      category: netCode + " " + txType, qty: 1, amount: txAmt, commission: commAmt, method: netCode, recordedAt: getCurrentDateTime()
     });
     localStorage.setItem("shopSales", JSON.stringify(sales));
     markDataChanged();
@@ -1040,10 +962,6 @@ function fillServicePreset(serviceTitle, defaultPrice) {
   document.getElementById("itemName").value = serviceTitle;
   document.getElementById("itemAmount").value = defaultPrice;
   matchTypedSaleItem();
-}
-
-function normalizeItemKey(rawText) {
-  return rawText.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
 function populateSaleStockDropdown() {
@@ -1076,7 +994,8 @@ function autoFillSaleItem() {
     document.getElementById("itemName").value = item.name;
     document.getElementById("itemAmount").value = Math.round(item.price * qtyVal);
     document.getElementById("itemCost").value = Math.round((item.cost || 0) * qtyVal);
-    previewTxt.innerText = item.name + " — UGX " + item.price.toLocaleString() + "/" + uLabel + " (" + item.qty + " left)";
+    let imgTag = (item.photo && item.photo !== "") ? ("<img src='" + item.photo + "' style='width:34px; height:34px; border-radius:6px; object-fit:cover; vertical-align:middle; margin-right:8px;'>") : "";
+    previewTxt.innerHTML = imgTag + item.name + " — UGX " + item.price.toLocaleString() + "/" + uLabel + " (" + item.qty + " left)";
     previewBox.classList.remove("hidden");
   } else {
     document.getElementById("itemName").value = "";
@@ -1133,6 +1052,7 @@ function recalcSalePrice() {
     document.getElementById("itemCost").value = Math.round((item.cost || 0) * qtyVal);
   }
 }
+
 function recordSale() {
   let selectedIdx = document.getElementById("saleStockSelect").value;
   let itemInput = document.getElementById("itemName").value.trim();
@@ -1145,7 +1065,7 @@ function recordSale() {
 
   if (itemInput !== "" && !isNaN(amountInput) && amountInput > 0 && qtySold > 0) {
     let stockIndexNum = -1;
-    let itemCategory = businessType === "SERVICE" ? "Services" : (businessType === "POULTRY" ? "Poultry Products" : "General");
+    let itemCategory = businessType === "SERVICE" ? "Services" : (businessType === "POULTRY" ? "Poultry Products" : (businessType === "CATTLE" ? "Cattle & Dairy" : "General"));
     let itemUnit = "";
     let canSave = true;
 
@@ -1166,6 +1086,8 @@ function recordSale() {
 
     if (canSave) {
       let selectedBatchId = "";
+      let selectedTagId = "";
+
       if (businessType === "POULTRY") {
         let bSel = document.getElementById("salePoultryBatchSelect");
         if (bSel && bSel.value !== "") {
@@ -1182,6 +1104,21 @@ function recordSale() {
         }
       }
 
+      if (businessType === "CATTLE") {
+        let cSel = document.getElementById("saleCattleTagSelect");
+        if (cSel && cSel.value !== "") {
+          selectedTagId = cSel.value;
+          if (itemInput.toLowerCase().indexOf("live") !== -1) {
+            for (let cIdx = 0; cIdx < cattleList.length; cIdx++) {
+              if (cattleList[cIdx].tagId === selectedTagId) {
+                cattleList[cIdx].status = "SOLD";
+                localStorage.setItem("shopCattleList", JSON.stringify(cattleList));
+              }
+            }
+          }
+        }
+      }
+
       sales.unshift({
         name: itemInput,
         staffName: staffInput,
@@ -1190,6 +1127,7 @@ function recordSale() {
         qty: qtySold,
         stockIdx: stockIndexNum,
         poultryBatchId: selectedBatchId,
+        cattleTagId: selectedTagId,
         amount: amountInput,
         cost: costInput,
         method: methodInput,
@@ -1279,26 +1217,22 @@ function updateSalesScreen() {
     totalItemsCount += (current.qty || 1);
 
     let matchesFilter = true;
-    if (activeSalesFilter === "MOMO") {
-      matchesFilter = (current.method === "MTN" || current.method === "MOMO" || current.method === "AIRTEL");
-    } else if (activeSalesFilter === "CASH") {
-      matchesFilter = (current.method === "CASH");
-    } else if (activeSalesFilter === "CARD") {
-      matchesFilter = (current.method === "CARD" || current.method === "BANK");
-    }
+    if (activeSalesFilter === "MOMO") matchesFilter = (current.method === "MTN" || current.method === "MOMO" || current.method === "AIRTEL");
+    else if (activeSalesFilter === "CASH") matchesFilter = (current.method === "CASH");
+    else if (activeSalesFilter === "CARD") matchesFilter = (current.method === "CARD" || current.method === "BANK");
 
     if (matchesFilter) {
       let safeName = current.name || "Entry";
       let safeTime = current.recordedAt || "Earlier";
       let qtyTag = current.isAgentTx ? current.txType : ("×" + (current.qty || 1) + (current.unit ? " " + current.unit : ""));
-      let staffTag = (current.staffName && current.staffName !== "") ? (" • " + current.staffName) : "";
+      let extraTag = (current.cattleTagId && current.cattleTagId !== "") ? (" • [" + current.cattleTagId + "]") : ((current.staffName && current.staffName !== "") ? (" • " + current.staffName) : "");
       let payLabel = current.method === "MTN" ? "MTN MoMo" : (current.method === "AIRTEL" ? "Airtel Money" : (current.method === "CARD" ? "Bank / Card" : "Cash"));
 
       cardsHtml += "<div class='item-card'>";
       cardsHtml += "<div class='item-card-left'>";
       cardsHtml += "<div class='item-icon-box'>" + safeName.charAt(0).toUpperCase() + "</div>";
       cardsHtml += "<div><p class='item-card-title'>" + safeName + " <span style='color:#64748b; font-weight:600;'>" + qtyTag + "</span></p>";
-      cardsHtml += "<p class='item-card-sub'>" + safeTime + staffTag + "</p></div>";
+      cardsHtml += "<p class='item-card-sub'>" + safeTime + extraTag + "</p></div>";
       cardsHtml += "</div>";
       cardsHtml += "<div class='item-card-right'>";
       cardsHtml += "<p class='item-card-price'>UGX " + current.amount.toLocaleString() + "</p>";
@@ -1322,6 +1256,71 @@ function updateSalesScreen() {
   document.getElementById("salesCardsList").innerHTML = cardsHtml !== "" ? cardsHtml : "<div class='stat-card' style='text-align:center; color:#64748b;'>No sales recorded for this filter yet. Tap <strong>+ New Sale</strong> below!</div>";
 }
 
+function updateStaffPerformanceBoard() {
+  let staffTotals = {};
+  let staffCounts = {};
+  for (let i = 0; i < sales.length; i++) {
+    let s = sales[i];
+    let sName = (s.staffName && s.staffName.trim() !== "") ? s.staffName.trim() : "General / Unassigned";
+    staffTotals[sName] = (staffTotals[sName] || 0) + s.amount;
+    staffCounts[sName] = (staffCounts[sName] || 0) + 1;
+  }
+
+  document.getElementById("staffHeroTotal").innerText = "UGX " + allSalesTotal.toLocaleString();
+  document.getElementById("staffHeroCount").innerText = sales.length + " Services Completed";
+
+  let html = "";
+  for (let name in staffTotals) {
+    html += "<div class='item-card'>";
+    html += "<div class='item-card-left'>";
+    html += "<div class='item-icon-box'>" + name.charAt(0).toUpperCase() + "</div>";
+    html += "<div><p class='item-card-title'>" + name + "</p>";
+    html += "<p class='item-card-sub'>" + staffCounts[name] + " client(s) served today</p></div>";
+    html += "</div>";
+    html += "<div class='item-card-right'><p class='item-card-price'>UGX " + staffTotals[name].toLocaleString() + "</p></div>";
+    html += "</div>";
+  }
+  document.getElementById("staffBreakdownCards").innerHTML = html !== "" ? html : "<div class='stat-card' style='text-align:center; color:#64748b;'>Record a service with a Staff Name to see performance breakdown here.</div>";
+}
+
+function setStockFilter(filterCode, btnEl) {
+  activeStockFilter = filterCode;
+  let pills = document.querySelectorAll("#stockFilterPills .filter-pill");
+  for (let i = 0; i < pills.length; i++) pills[i].classList.remove("active");
+  if (btnEl) btnEl.classList.add("active");
+  updateStockScreen();
+}
+
+function findMatchingStockIndex(rawName) {
+  let cleanTarget = normalizeItemKey(rawName);
+  let foundIndex = -1;
+  if (cleanTarget !== "") {
+    for (let i = 0; i < stocks.length; i++) {
+      if (normalizeItemKey(stocks[i].name) === cleanTarget) foundIndex = i;
+    }
+  }
+  return foundIndex;
+}
+
+function checkExistingStockMatch() {
+  let typedName = document.getElementById("bulkName").value.trim();
+  let hintBox = document.getElementById("duplicateStockHint");
+  let matchIdx = findMatchingStockIndex(typedName);
+
+  if (matchIdx !== -1) {
+    let existing = stocks[matchIdx];
+    let uLabel = existing.unit || "units";
+    document.getElementById("bulkClass").value = existing.category || "General";
+    document.getElementById("bulkUnit").value = existing.unit || "Piece";
+    document.getElementById("bulkCost").value = existing.cost || 0;
+    document.getElementById("bulkPrice").value = existing.price || 0;
+    hintBox.innerHTML = "Matched existing item: <strong>" + existing.name + "</strong> (" + existing.qty + " " + uLabel + " left). Saving will add onto it!";
+    hintBox.classList.remove("hidden");
+  } else {
+    hintBox.classList.add("hidden");
+  }
+}
+
 function finishSavingStockItem(itemClass, itemName, itemQty, itemCost, itemPrice, itemUnit, photoData) {
   let existingIdx = findMatchingStockIndex(itemName);
   if (existingIdx !== -1) {
@@ -1332,15 +1331,7 @@ function finishSavingStockItem(itemClass, itemName, itemQty, itemCost, itemPrice
     stocks[existingIdx].category = itemClass;
     if (photoData !== "") stocks[existingIdx].photo = photoData;
   } else {
-    stocks.unshift({
-      category: itemClass,
-      name: itemName,
-      unit: itemUnit,
-      qty: itemQty,
-      cost: itemCost,
-      price: itemPrice,
-      photo: photoData
-    });
+    stocks.unshift({ category: itemClass, name: itemName, unit: itemUnit, qty: itemQty, cost: itemCost, price: itemPrice, photo: photoData });
   }
 
   localStorage.setItem("shopStocks", JSON.stringify(stocks));
@@ -1404,7 +1395,6 @@ function deleteStock(index) {
     updateStockScreen();
   }
 }
-
 function updateStockScreen() {
   if (businessType === "SERVICE") {
     updateStaffPerformanceBoard();
@@ -1447,15 +1437,29 @@ function updateStockScreen() {
     }
   }
 
-  document.getElementById("stockHeroValue").innerText = Math.round(totalUnits * 10) / 10 + " units";
-  document.getElementById("stockHeroSubLeft").innerText = stocks.length + " Product Types";
-  document.getElementById("stockHeroSubRight").innerText = "UGX " + totalExpectedStockSales.toLocaleString() + " Value";
-  document.getElementById("stockLowCountBadge").innerText = lowCount > 0 ? (lowCount + " Low Stock Alerts") : "";
+  if (businessType === "CATTLE") {
+    let activeCows = 0, alertCows = 0;
+    for (let c = 0; c < cattleList.length; c++) {
+      if (cattleList[c].status === "ACTIVE") activeCows++;
+      if (cattleList[c].status === "TREATMENT" || cattleList[c].status === "ALERT") alertCows++;
+    }
+    document.getElementById("stockHeroLabel").innerText = "Total Cattle in Herd";
+    document.getElementById("stockHeroValue").innerText = cattleList.length + " Animals";
+    document.getElementById("stockHeroSubLeft").innerText = activeCows + " Healthy / Active";
+    document.getElementById("stockHeroSubRight").innerText = alertCows + " Sick / Alert";
+    document.getElementById("stockLowCountBadge").innerText = alertCows > 0 ? (alertCows + " Sick / Alert") : "";
+  } else {
+    document.getElementById("stockHeroValue").innerText = Math.round(totalUnits * 10) / 10 + " units";
+    document.getElementById("stockHeroSubLeft").innerText = stocks.length + " Product Types";
+    document.getElementById("stockHeroSubRight").innerText = "UGX " + totalExpectedStockSales.toLocaleString() + " Value";
+    document.getElementById("stockLowCountBadge").innerText = lowCount > 0 ? (lowCount + " Low Stock Alerts") : "";
+  }
+
   document.getElementById("stockCardsList").innerHTML = cardsHtml;
 
   let emptySampleBox = document.getElementById("emptySampleStarterBox");
   if (emptySampleBox) {
-    if (stocks.length === 0 && poultryFlocks.length === 0) {
+    if (stocks.length === 0 && poultryFlocks.length === 0 && cattleList.length === 0) {
       emptySampleBox.classList.remove("hidden");
     } else {
       emptySampleBox.classList.add("hidden");
@@ -1463,21 +1467,44 @@ function updateStockScreen() {
   }
 
   if (businessType === "POULTRY") renderPoultryFlocks();
+  if (businessType === "CATTLE") renderCattleHerd();
 }
 
 function loadSampleStarterData() {
-  if (businessType === "POULTRY") {
+  if (businessType === "CATTLE") {
+    cattleList = [
+      {
+        tagId: "UG-TAG-04", name: "Bella", breed: "Friesian", purpose: "DAIRY", status: "ACTIVE",
+        initWeight: 350, currentWeight: 460, purchasePrice: 1800000,
+        acquiredDate: "2026-01-12", totalMilkLiters: 4250,
+        healthLog: [{ type: "Deworming & FMD Vaccine", cost: 110000, date: "14 Mar 2026" }],
+        expenseLog: [
+          { category: "Initial Purchase Price", amount: 1800000, date: "12 Jan 2026" },
+          { category: "Dairy Meal / Silage / Hay", amount: 950000, date: "Ongoing" },
+          { category: "Acaricides & Tick Control (Herd Split)", amount: 140000, date: "Ongoing" },
+          { category: "Veterinary Drugs & Deworming", amount: 110000, date: "Ongoing" },
+          { category: "Mineral Salt Licks & Supplements", amount: 60000, date: "Ongoing" }
+        ]
+      },
+      {
+        tagId: "UG-TAG-09", name: "Simba", breed: "Boran", purpose: "BEEF", status: "TREATMENT",
+        initWeight: 220, currentWeight: 345, purchasePrice: 950000,
+        acquiredDate: "2026-04-10", totalMilkLiters: 0,
+        healthLog: [{ type: "East Coast Fever Treatment", cost: 85000, date: "10 Dec 2026" }],
+        expenseLog: [
+          { category: "Initial Purchase Price", amount: 950000, date: "10 Apr 2026" },
+          { category: "Fattening Concentrates & Hay", amount: 380000, date: "Ongoing" },
+          { category: "East Coast Fever Treatment", amount: 85000, date: "10 Dec 2026" }
+        ]
+      }
+    ];
+    localStorage.setItem("shopCattleList", JSON.stringify(cattleList));
+    populateCattleTagDropdown();
+  } else if (businessType === "POULTRY") {
     let bId = "BATCH-" + Date.now();
     poultryFlocks.push({
-      id: bId,
-      name: "House 1 — Broilers",
-      birdType: "BROILER",
-      status: "ACTIVE",
-      startQty: 300,
-      aliveQty: 296,
-      deadQty: 4,
-      birdsSold: 0,
-      chickCost: 750000,
+      id: bId, name: "House 1 — Broilers", birdType: "BROILER", status: "ACTIVE",
+      startQty: 300, aliveQty: 296, deadQty: 4, birdsSold: 0, chickCost: 750000,
       expenseLog: [
         { category: "Day-Old Chicks", amount: 750000, date: "Day 1" },
         { category: "Starter & Grower Feed", amount: 420000, date: "Week 2" },
@@ -1507,7 +1534,6 @@ function loadSampleStarterData() {
   updateStockScreen();
   updateSalesScreen();
 }
-
 function getFlockAgeDays(startDateStr) {
   if (!startDateStr) return 0;
   let diffDays = Math.floor((Date.now() - new Date(startDateStr).getTime()) / 86400000);
@@ -1527,6 +1553,7 @@ function getPoultrySummaryStats() {
   let mortRate = totalStart > 0 ? ((totalDead / totalStart) * 100).toFixed(1) : "0.0";
   return { totalAlive: totalAlive, totalStart: totalStart, totalDead: totalDead, mortRate: mortRate, totalFeedCost: totalFeedCost };
 }
+
 function populatePoultryBatchDropdown() {
   let sel = document.getElementById("salePoultryBatchSelect");
   if (!sel) return;
@@ -1668,7 +1695,7 @@ function generateBatchReport(idx) {
 
   document.getElementById("btnShareBatchWa").onclick = function() {
     let msg = encodeURIComponent("*" + businessName + " — BATCH P&L REPORT*\nBatch: " + f.name + "\nTotal Revenue: UGX " + totalBatchRevenue.toLocaleString() + "\nTotal Expenses: UGX " + totalBatchExpenses.toLocaleString() + "\n*" + plLabel + ": UGX " + netProfitLoss.toLocaleString() + "*\nMortality Rate: " + mortRate + "%\nCost Per Bird: UGX " + costPerBird.toLocaleString());
-    window.open("https://wa.me" + msg, "_blank");
+    window.open("https://wa.me/?text=" + msg, "_blank");
   };
 
   openPage("MORE");
@@ -1678,20 +1705,29 @@ function generateBatchReport(idx) {
 function renderPoultryFlocks() {
   let container = document.getElementById("poultryFlockList");
   if (!container) return;
+  let searchText = document.getElementById("searchStockInput").value.toLowerCase();
   let html = "";
   for (let i = 0; i < poultryFlocks.length; i++) {
     let f = poultryFlocks[i];
-    let ageDays = getFlockAgeDays(f.startDate);
     let isClosed = f.status === "CLOSED";
-    let statusBadge = isClosed ? "<span class='status-badge-low'>CLOSED</span>" : "<span class='status-badge-ok'>ACTIVE • Week " + Math.floor(ageDays / 7) + "</span>";
-    let actionBtns = isClosed
-      ? "<button class='mini-btn' onclick='generateBatchReport(" + i + ")'>View Final P&L Report</button>"
-      : "<button class='mini-btn' onclick='logBatchExpense(" + i + ")'>+ Expense (Feed/Meds)</button> <button class='mini-btn bg-red' onclick='logFlockMortality(" + i + ")'>- Death</button> <button class='mini-btn bg-green' onclick='generateBatchReport(" + i + ")'>Report</button> <button class='mini-btn' onclick='closePoultryBatch(" + i + ")'>Close Batch</button>";
+    let matchesSearch = f.name.toLowerCase().indexOf(searchText) !== -1;
+    let matchesPill = true;
+    if (activeStockFilter === "IN_STOCK") matchesPill = (!isClosed && f.aliveQty > 10);
+    if (activeStockFilter === "LOW") matchesPill = (isClosed || f.aliveQty <= 10);
 
-    html += "<div class='item-card'><div class='item-card-left'><div class='item-icon-box'>🐔</div>";
-    html += "<div><p class='item-card-title'>" + f.name + " " + statusBadge + "</p>";
-    html += "<p class='item-card-sub'>Start: " + f.startQty + " • Live: <strong>" + f.aliveQty + "</strong> • Dead: " + (f.deadQty || 0) + " • Sold: " + (f.birdsSold || 0) + "</p>";
-    html += "<div style='margin-top:6px; display:flex; flex-wrap:wrap; gap:4px;'>" + actionBtns + "</div></div></div></div>";
+    if (matchesSearch && matchesPill) {
+      let ageDays = getFlockAgeDays(f.startDate);
+      let statusBadge = isClosed ? "<span class='status-badge-low'>CLOSED</span>" : "<span class='status-badge-ok'>ACTIVE • Week " + Math.floor(ageDays / 7) + "</span>";
+      let actionBtns = isClosed
+        ? "<button class='mini-btn' onclick='generateBatchReport(" + i + ")'>View Final P&L Report</button>"
+        : "<button class='mini-btn' onclick='logBatchExpense(" + i + ")'>+ Expense (Feed/Meds)</button> <button class='mini-btn bg-red' onclick='logFlockMortality(" + i + ")'>- Death</button> <button class='mini-btn bg-green' onclick='generateBatchReport(" + i + ")'>Report</button> <button class='mini-btn' onclick='closePoultryBatch(" + i + ")'>Close Batch</button>";
+
+      html += "<div class='item-card'><div class='item-card-left'><div class='item-icon-box'>🐔</div>";
+      html += "<div><p class='item-card-title'>" + f.name + " " + statusBadge + "</p>";
+      html += "<p class='item-card-sub'>Start: " + f.startQty + " • Live: <strong>" + f.aliveQty + "</strong> • Dead: " + (f.deadQty || 0) + " • Sold: " + (f.birdsSold || 0) + "</p>";
+      html += "<div style='margin-top:6px; display:flex; flex-wrap:wrap; gap:4px;'>" + actionBtns + "</div>";
+      html += "</div></div></div>";
+    }
   }
   container.innerHTML = html;
 }
@@ -1706,13 +1742,13 @@ const UGANDA_VACCINE_PLAN = [
 
 function toggleFlockVaccine(flockIdx, vacTitle) {
   let f = poultryFlocks[flockIdx];
-  if (!f.doneVaccines) f.doneVaccines = [];
+  if (!f.doneVaccines) f.doneVaccines = new Array();
   let pos = f.doneVaccines.indexOf(vacTitle);
   if (pos === -1) {
     f.doneVaccines.push(vacTitle);
     let medCost = parseInt(prompt("Vaccine marked DONE! Enter vaccine cost in UGX (or 0):")) || 0;
     if (medCost > 0) {
-      if (!f.expenseLog) f.expenseLog = [];
+      if (!f.expenseLog) f.expenseLog = new Array();
       f.expenseLog.push({ category: "Vaccine: " + vacTitle, amount: medCost, date: getCurrentDateTime() });
       expenses.unshift({ reason: "[" + f.name + "] Vaccine: " + vacTitle, amount: medCost, time: getCurrentDateTime(), poultryBatchId: f.id });
       localStorage.setItem("shopExpenses", JSON.stringify(expenses));
@@ -1735,7 +1771,7 @@ function renderPoultryVaccines() {
     html += "<div class='form-section'><strong>" + f.name + " (Day " + ageDays + ")</strong>";
     for (let v = 0; v < UGANDA_VACCINE_PLAN.length; v++) {
       let vac = UGANDA_VACCINE_PLAN[v];
-      let isDone = (f.doneVaccines || []).indexOf(vac.title) !== -1;
+      let isDone = (f.doneVaccines || new Array()).indexOf(vac.title) !== -1;
       let badge = isDone ? "<span class='status-badge-ok'>DONE</span>" : (ageDays >= vac.day ? "<span class='status-badge-low'>DUE</span>" : "<span class='step-pill'>Upcoming</span>");
       let safeTitle = vac.title.replace(/'/g, "");
       html += "<div style='padding:5px 0; border-bottom:1px solid #f1f5f9; font-size:12px;'>" + badge + " " + vac.title + " <button class='mini-btn' onclick=\"toggleFlockVaccine(" + i + ", '" + safeTitle + "')\">" + (isDone ? "Undo" : "Done") + "</button></div>";
@@ -1744,13 +1780,229 @@ function renderPoultryVaccines() {
   }
   container.innerHTML = html !== "" ? html : "<div class='stat-card' style='font-size:12px; color:#64748b;'>Add a chicken flock in the Flock tab to generate its automatic vaccination timetable.</div>";
 }
+function populateCattleTagDropdown() {
+  let sel = document.getElementById("saleCattleTagSelect");
+  if (!sel) return;
+  let html = "<option value='HERD'>-- General Herd / Bulk Milk --</option>";
+  for (let i = 0; i < cattleList.length; i++) {
+    let c = cattleList[i];
+    if (c.status !== "SOLD") {
+      html += "<option value='" + c.tagId + "'>" + c.tagId + " — " + c.name + " (" + c.breed + " • " + c.purpose + ")</option>";
+    }
+  }
+  sel.innerHTML = html;
+}
+
+function addCattleAnimal() {
+  let tagId = document.getElementById("cattleTagId").value.trim().toUpperCase();
+  let cName = document.getElementById("cattleName").value.trim();
+  let cBreed = document.getElementById("cattleBreed").value;
+  let cPurpose = document.getElementById("cattlePurpose").value;
+  let initW = parseFloat(document.getElementById("cattleInitWeight").value) || 0;
+  let pPrice = parseInt(document.getElementById("cattlePurchasePrice").value) || 0;
+  let acqDate = document.getElementById("cattleAcquiredDate").value || new Date().toISOString().split("T")[0];
+
+  if (tagId !== "" && cName !== "") {
+    for (let i = 0; i < cattleList.length; i++) {
+      if (cattleList[i].tagId === tagId) return alert("Ear Tag '" + tagId + "' already exists! Use a unique tag.");
+    }
+    cattleList.unshift({
+      tagId: tagId, name: cName, breed: cBreed, purpose: cPurpose, status: "ACTIVE",
+      initWeight: initW, currentWeight: initW, purchasePrice: pPrice, acquiredDate: acqDate,
+      totalMilkLiters: 0, healthLog: new Array(),
+      expenseLog: pPrice > 0 ? [{ category: "Initial Purchase Price", amount: pPrice, date: acqDate }] : new Array()
+    });
+    if (pPrice > 0) {
+      expenses.unshift({ reason: "[" + tagId + " " + cName + "] Purchase Price", amount: pPrice, time: getCurrentDateTime(), cattleTagId: tagId });
+      localStorage.setItem("shopExpenses", JSON.stringify(expenses));
+    }
+    localStorage.setItem("shopCattleList", JSON.stringify(cattleList));
+    markDataChanged();
+    closeAllSheets();
+    populateCattleTagDropdown();
+    updateHomeScreen();
+    updateStockScreen();
+  } else {
+    alert("Please enter both a unique Ear Tag ID (e.g. UG-TAG-04) and Animal Name.");
+  }
+}
+
+function logCattleProduction(idx) {
+  let c = cattleList[idx];
+  if (c.purpose === "DAIRY") {
+    let liters = parseFloat(prompt("Enter Milk Yield (Liters) produced by " + c.tagId + " (" + c.name + "):"));
+    if (!isNaN(liters) && liters > 0) {
+      c.totalMilkLiters = Math.round(((c.totalMilkLiters || 0) + liters) * 10) / 10;
+      localStorage.setItem("shopCattleList", JSON.stringify(cattleList));
+      markDataChanged();
+      renderCattleHerd();
+    }
+  } else {
+    let newW = parseFloat(prompt("Enter Current Weight (kg) for " + c.tagId + " (Previous: " + c.currentWeight + " kg):"));
+    if (!isNaN(newW) && newW > 0) {
+      c.currentWeight = newW;
+      localStorage.setItem("shopCattleList", JSON.stringify(cattleList));
+      markDataChanged();
+      renderCattleHerd();
+    }
+  }
+}
+
+function logCattleHealth(idx) {
+  let c = cattleList[idx];
+  let txType = prompt("Treatment / Vaccination Type (Deworming, Tick Spraying, East Coast Fever, FMD):", "Tick Spraying");
+  if (!txType) return;
+  let cost = parseInt(prompt("Veterinary / Drug Cost in UGX (or 0):")) || 0;
+  let flagSick = confirm("Is " + c.name + " currently Sick / Under Treatment? (Tap OK for Sick/Alert, Cancel for Healthy/Active)");
+  c.status = flagSick ? "TREATMENT" : "ACTIVE";
+  if (!c.healthLog) c.healthLog = new Array();
+  c.healthLog.push({ type: txType.trim(), cost: cost, date: getCurrentDateTime() });
+  if (cost > 0) {
+    if (!c.expenseLog) c.expenseLog = new Array();
+    c.expenseLog.push({ category: "Vet / Health: " + txType.trim(), amount: cost, date: getCurrentDateTime() });
+    expenses.unshift({ reason: "[" + c.tagId + "] " + txType.trim(), amount: cost, time: getCurrentDateTime(), cattleTagId: c.tagId });
+    localStorage.setItem("shopExpenses", JSON.stringify(expenses));
+  }
+  localStorage.setItem("shopCattleList", JSON.stringify(cattleList));
+  markDataChanged();
+  updateHomeScreen();
+  renderCattleHerd();
+}
+function logCattleExpense(idx) {
+  let c = cattleList[idx];
+  let cat = prompt("Expense Category (Dairy Meal / Silage / Hay, Acaricide, Salt Lick, Other):", "Dairy Meal / Silage / Hay");
+  if (!cat) return;
+  let amt = parseInt(prompt("Total Amount Spent in UGX:"));
+  if (!isNaN(amt) && amt > 0) {
+    let splitHerd = cattleList.length > 1 && confirm("Split this UGX " + amt.toLocaleString() + " expense equally across all " + cattleList.length + " cattle in the herd? (Cancel to charge only " + c.tagId + ")");
+    if (splitHerd) {
+      let share = Math.round(amt / cattleList.length);
+      for (let i = 0; i < cattleList.length; i++) {
+        if (!cattleList[i].expenseLog) cattleList[i].expenseLog = new Array();
+        cattleList[i].expenseLog.push({ category: cat.trim() + " (Herd Split)", amount: share, date: getCurrentDateTime() });
+      }
+      expenses.unshift({ reason: "[HERD SPLIT] " + cat.trim(), amount: amt, time: getCurrentDateTime(), cattleTagId: "HERD" });
+    } else {
+      if (!c.expenseLog) c.expenseLog = new Array();
+      c.expenseLog.push({ category: cat.trim(), amount: amt, date: getCurrentDateTime() });
+      expenses.unshift({ reason: "[" + c.tagId + "] " + cat.trim(), amount: amt, time: getCurrentDateTime(), cattleTagId: c.tagId });
+    }
+    localStorage.setItem("shopExpenses", JSON.stringify(expenses));
+    localStorage.setItem("shopCattleList", JSON.stringify(cattleList));
+    markDataChanged();
+    renderCattleHerd();
+  }
+}
+
+function generateCattleReport(idx) {
+  let c = cattleList[idx];
+  let daysOnFarm = Math.max(1, getFlockAgeDays(c.acquiredDate));
+  let weightGain = Math.round(((c.currentWeight || 0) - (c.initWeight || 0)) * 10) / 10;
+  let avgMilkPerDay = ((c.totalMilkLiters || 0) / daysOnFarm).toFixed(1);
+
+  let totalCowExp = 0;
+  let expLines = "";
+  let eLog = c.expenseLog || new Array();
+  for (let i = 0; i < eLog.length; i++) {
+    totalCowExp += (eLog[i].amount || 0);
+    expLines += "• " + eLog[i].category + ": " + (eLog[i].amount || 0).toLocaleString() + " UGX<br>";
+  }
+
+  let totalCowRev = 0;
+  let revLines = "";
+  for (let s = 0; s < sales.length; s++) {
+    if (sales[s].cattleTagId === c.tagId) {
+      totalCowRev += (sales[s].amount || 0);
+      revLines += "• " + sales[s].name + " (" + sales[s].qty + "): " + sales[s].amount.toLocaleString() + " UGX<br>";
+    }
+  }
+
+  let netPL = totalCowRev - totalCowExp;
+  let roiPct = totalCowExp > 0 ? ((netPL / totalCowExp) * 100).toFixed(1) : "0.0";
+  let ongoingCareCost = Math.max(0, totalCowExp - (c.purchasePrice || 0));
+  let dailyCareCost = Math.round(ongoingCareCost / daysOnFarm);
+  let plColor = netPL >= 0 ? "#15803d" : "#b91c1c";
+  let plTag = netPL >= 0 ? "[PROFIT]" : "[LOSS / UNREALIZED]";
+
+  let purposeMetricHtml = "";
+  if (c.purpose === "DAIRY") {
+    let breakEvenLiters = (dailyCareCost / 1200).toFixed(1);
+    let milkFlag = parseFloat(avgMilkPerDay) < parseFloat(breakEvenLiters) ? " ⚠️ (Below break-even!)" : " ✓";
+    purposeMetricHtml =
+      "• Daily Feed & Care Cost: " + dailyCareCost.toLocaleString() + " UGX / day<br>" +
+      "• Break-Even Milk Needed: <strong>" + breakEvenLiters + " Liters / day</strong>" + milkFlag;
+  } else {
+    purposeMetricHtml =
+      "• Current Break-Even Sale Price: <strong>" + totalCowExp.toLocaleString() + " UGX</strong> (Must sell above this to profit)";
+  }
+
+  document.getElementById("cattleRepBody").innerHTML =
+    "<strong>Ear Tag ID:</strong> " + c.tagId + " | <strong>Purpose:</strong> " + c.purpose + "<br>" +
+    "<strong>Animal:</strong> " + c.name + " (" + c.breed + ") | <strong>Status:</strong> " + c.status + "<br>" +
+    "<strong>Acquired:</strong> " + c.acquiredDate + " | <strong>Days on Farm:</strong> " + daysOnFarm + " Days" +
+    "<hr style='border:0; border-top:1px dashed #000;'>" +
+    "<strong>1. PRODUCTION & HEALTH SUMMARY</strong><br>" +
+    "• Weight: " + c.currentWeight + " kg (" + (weightGain >= 0 ? "+" : "") + weightGain + " kg gained)<br>" +
+    (c.purpose === "DAIRY" ? ("• Total Milk: " + (c.totalMilkLiters || 0) + " Liters (Avg: " + avgMilkPerDay + " L/day)<br>") : "") +
+    "• Vet / Health Visits: " + (c.healthLog || new Array()).length + " Treatments" +
+    "<hr style='border:0; border-top:1px dashed #000;'>" +
+    "<strong>2. EXPENSES BREAKDOWN (MONEY OUT)</strong><br>" +
+    (expLines || "• No expenses logged.<br>") +
+    "<strong>TOTAL EXPENSES TO DATE: " + totalCowExp.toLocaleString() + " UGX</strong>" +
+    "<hr style='border:0; border-top:1px dashed #000;'>" +
+    "<strong>3. REVENUE BREAKDOWN (MONEY IN)</strong><br>" +
+    (revLines || "• No direct sales recorded yet.<br>") +
+    "<strong>TOTAL REVENUE TO DATE: " + totalCowRev.toLocaleString() + " UGX</strong>" +
+    "<hr style='border:0; border-top:1px dashed #000;'>" +
+    "<strong>4. NET PROFIT / LOSS & KEY RATIOS</strong><br>" +
+    "<span style='color:" + plColor + "; font-size:14px;'><strong>• NET P&L: " + (netPL >= 0 ? "+" : "") + netPL.toLocaleString() + " UGX " + plTag + "</strong></span><br>" +
+    "• Return on Investment (ROI): " + (netPL >= 0 ? "+" : "") + roiPct + "%<br>" +
+    purposeMetricHtml;
+
+  document.getElementById("btnShareCattleWa").onclick = function() {
+    let msg = encodeURIComponent("*" + businessName + " — LIVESTOCK P&L (" + c.tagId + ")*\nAnimal: " + c.name + " (" + c.breed + " - " + c.purpose + ")\nTotal Expenses: " + totalCowExp.toLocaleString() + " UGX\nTotal Revenue: " + totalCowRev.toLocaleString() + " UGX\n*Net P&L: " + netPL.toLocaleString() + " UGX* (ROI: " + roiPct + "%)");
+    window.open("https://wa.me/?text=" + msg, "_blank");
+  };
+
+  openPage("MORE");
+  document.getElementById("cattleLivestockReportCard").classList.remove("hidden");
+}
+
+function renderCattleHerd() {
+  let container = document.getElementById("cattleAnimalsList");
+  if (!container) return;
+  let searchText = document.getElementById("searchStockInput").value.toLowerCase();
+  let html = "";
+
+  for (let i = 0; i < cattleList.length; i++) {
+    let c = cattleList[i];
+    let isAlert = (c.status === "TREATMENT" || c.status === "ALERT");
+    let matchesSearch = (c.tagId.toLowerCase().indexOf(searchText) !== -1 || c.name.toLowerCase().indexOf(searchText) !== -1 || c.breed.toLowerCase().indexOf(searchText) !== -1);
+    let matchesPill = true;
+    if (activeStockFilter === "IN_STOCK") matchesPill = (c.status === "ACTIVE");
+    if (activeStockFilter === "LOW") matchesPill = isAlert;
+
+    if (matchesSearch && matchesPill) {
+      let badge = c.status === "SOLD" ? "<span class='step-pill'>SOLD</span>" : (isAlert ? "<span class='status-badge-low'>• " + c.status + "</span>" : "<span class='status-badge-ok'>Healthy / Active</span>");
+      let prodBtnLabel = c.purpose === "DAIRY" ? "+ Milk (L)" : "+ Weight (kg)";
+
+      html += "<div class='item-card'><div class='item-card-left'><div class='item-icon-box'>🐄</div>";
+      html += "<div><p class='item-card-title'>" + c.tagId + " — " + c.name + " " + badge + "</p>";
+      html += "<p class='item-card-sub'>" + c.breed + " (" + c.purpose + ") • " + c.currentWeight + " kg" + (c.purpose === "DAIRY" ? (" • " + (c.totalMilkLiters || 0) + " L milk") : "") + "</p>";
+      html += "<div style='margin-top:6px; display:flex; flex-wrap:wrap; gap:4px;'>";
+      html += "<button class='mini-btn' onclick='logCattleProduction(" + i + ")'>" + prodBtnLabel + "</button>";
+      html += "<button class='mini-btn bg-red' onclick='logCattleHealth(" + i + ")'>+ Vet / Alert</button>";
+      html += "<button class='mini-btn' onclick='logCattleExpense(" + i + ")'>+ Expense</button>";
+      html += "<button class='mini-btn bg-green' onclick='generateCattleReport(" + i + ")'>P&L Report</button>";
+      html += "</div></div></div></div>";
+    }
+  }
+  container.innerHTML = html;
+}
 function formatUgandaWhatsAppNumber(rawPhone) {
   let digits = (rawPhone || "").replace(/[^0-9]/g, "");
-  if (digits.length === 10 && digits.charAt(0) === "0") {
-    digits = "256" + digits.substring(1);
-  } else if (digits.length === 9) {
-    digits = "256" + digits;
-  }
+  if (digits.length === 10 && digits.charAt(0) === "0") digits = "256" + digits.substring(1);
+  else if (digits.length === 9) digits = "256" + digits;
   return digits;
 }
 
@@ -1781,8 +2033,7 @@ function sendDebtReminderWhatsApp(index) {
     ? ("Mkulamuse " + d.customer + ", kino kijjukizo okuva mu " + businessName + " ku bbanja lyo erya UGX " + d.amount.toLocaleString() + " (" + (d.items || "ebintu") + "). Webale nnyo!")
     : ("Hello " + d.customer + ", a friendly reminder from " + businessName + " regarding your balance of UGX " + d.amount.toLocaleString() + " (" + (d.items || "credit") + "). Thank you!");
   let encoded = encodeURIComponent(msgText);
-  let url = waPhone !== "" ? ("https://wa.me/" + waPhone + "?text=" + encoded) : ("https://wa.me/?text=" + encoded);
-  window.open(url, "_blank");
+  window.open(waPhone !== "" ? ("https://wa.me/" + waPhone + "?text=" + encoded) : ("https://wa.me/?text=" + encoded), "_blank");
 }
 
 function payDebt(index) {
@@ -1794,11 +2045,8 @@ function payDebt(index) {
       stockIdx: -1, amount: paidAmt, cost: 0, method: "CASH", recordedAt: getCurrentDateTime()
     });
     localStorage.setItem("shopSales", JSON.stringify(sales));
-    if (paidAmt >= d.amount) {
-      debts.splice(index, 1);
-    } else {
-      debts[index].amount = d.amount - paidAmt;
-    }
+    if (paidAmt >= d.amount) debts.splice(index, 1);
+    else debts[index].amount = d.amount - paidAmt;
     localStorage.setItem("shopDebts", JSON.stringify(debts));
     markDataChanged();
     updateHomeScreen();
@@ -1929,6 +2177,7 @@ function checkDrawerBalance() {
     }
   }
 }
+
 function updateReportsScreen() {
   calculateTotals();
   checkDrawerBalance();
@@ -1951,6 +2200,7 @@ function updateReportsScreen() {
   if (businessType === "HARDWARE") badgeText = "HARDWARE & AGRO-INPUT LEDGER";
   if (businessType === "MOMO_AGENT") badgeText = "MOBILE MONEY & AGENT BANKING STATEMENT";
   if (businessType === "POULTRY") badgeText = "POULTRY & CHICKEN REARING FARM REPORT";
+  if (businessType === "CATTLE") badgeText = "CATTLE & DAIRY / BEEF FARM LEDGER";
   if (businessType === "WORKSHOP") badgeText = "WORKSHOP & PRODUCTION LEDGER";
   if (businessType === "SERVICE") badgeText = "SALON, MENU & SERVICES LEDGER";
   document.getElementById("repBusinessTypeBadge").innerText = badgeText;
@@ -1985,7 +2235,7 @@ function updateReportsScreen() {
       document.getElementById("repPoultryFeed").innerText = poultryFeedBagsUsed + " Bags";
       poultryRepBox.classList.remove("hidden");
     }
-    repShelfRow.classList.toggle("hidden", businessType === "SERVICE");
+    repShelfRow.classList.toggle("hidden", businessType === "SERVICE" || businessType === "CATTLE");
     document.getElementById("repNetSalesFirst").innerText = (allSalesTotal - expensesGrandTotal).toLocaleString();
     document.getElementById("repTotalSales").innerText = allSalesTotal.toLocaleString();
     document.getElementById("repCashSales").innerText = cashSalesTotal.toLocaleString();
@@ -1998,7 +2248,8 @@ function updateReportsScreen() {
     document.getElementById("repNetProfit").innerText = showProfit ? (trueNetProfit.toLocaleString() + " UGX") : "*** Locked ***";
   }
 
-  let groupTotals = {}, itemTotals = {};
+  let groupTotals = {};
+  let itemTotals = {};
   for (let j = 0; j < sales.length; j++) {
     let s = sales[j];
     let gKey = businessType === "SERVICE" ? (s.staffName || "General Staff") : (s.category || "General");
@@ -2009,26 +2260,37 @@ function updateReportsScreen() {
     itemTotals[pTitle].amount += s.amount;
   }
 
-  let catLines = [];
-  for (let cKey in groupTotals) catLines.push("• <strong>" + cKey + ":</strong> UGX " + groupTotals[cKey].toLocaleString());
+  let catLines = new Array();
+  for (let cKey in groupTotals) {
+    catLines.push("• <strong>" + cKey + ":</strong> UGX " + groupTotals[cKey].toLocaleString());
+  }
   document.getElementById("repCategoryBreakdown").innerHTML = catLines.length > 0 ? catLines.join("<br>") : "No records yet.";
 
-  let bestLines = [];
+  let bestLines = new Array();
   for (let iKey in itemTotals) {
     let it = itemTotals[iKey];
     bestLines.push("• " + iKey + " (" + it.qty + " " + it.unit + " — UGX " + it.amount.toLocaleString() + ")");
   }
   document.getElementById("repBestSellers").innerHTML = bestLines.length > 0 ? bestLines.slice(0, 5).join("<br>") : "No records yet.";
 }
+function printClosingReport() {
+  window.print();
+}
 
-function printClosingReport() { window.print(); }
-function closeMonthlyReport() { document.getElementById("monthlyReportCard").classList.add("hidden"); }
-function printMonthlyReport() { window.print(); }
+function closeMonthlyReport() {
+  document.getElementById("monthlyReportCard").classList.add("hidden");
+}
+
+function printMonthlyReport() {
+  window.print();
+}
 
 function openMonthlyReport() {
   calculateTotals();
   let todayRev = businessType === "MOMO_AGENT" ? agentGrossCommission : allSalesTotal;
-  let monthRevenue = todayRev, monthExpenses = expensesGrandTotal, historyHtml = "";
+  let monthRevenue = todayRev;
+  let monthExpenses = expensesGrandTotal;
+  let historyHtml = "";
   for (let i = 0; i < monthlyArchive.length; i++) {
     monthRevenue += (monthlyArchive[i].totalSales || 0);
     monthExpenses += (monthlyArchive[i].totalExpenses || 0);
@@ -2052,8 +2314,8 @@ function closeDay() {
       agentBalances.cash = drawerCashExpected;
       localStorage.setItem("shopAgentBalances", JSON.stringify(agentBalances));
     }
-    sales = [];
-    expenses = [];
+    sales = new Array();
+    expenses = new Array();
     poultryEggsCollected = 0;
     poultryFeedBagsUsed = 0;
     dayOpeningStamp = getCurrentDateTime();
@@ -2092,6 +2354,7 @@ function sendWhatsAppReport() {
   let encoded = encodeURIComponent(lines.join("\n"));
   window.open(waPhone !== "" ? ("https://wa.me/" + waPhone + "?text=" + encoded) : ("https://wa.me/?text=" + encoded), "_blank");
 }
+
 function saveOwnerSettings() {
   businessType = document.getElementById("settingsBusinessType").value;
   let nName = document.getElementById("ownerNameInput").value.trim();
@@ -2102,6 +2365,8 @@ function saveOwnerSettings() {
   if (nShop !== "") businessName = nShop;
   if (nPhone !== "") ownerPhone = nPhone;
   if (nPin.length === 4) ownerPin = nPin;
+  activeBusinessId = "BIZ-" + normalizeItemKey(businessName) + "-" + businessType;
+  localStorage.setItem("shopBusinessId", activeBusinessId);
   localStorage.setItem("shopBusinessType", businessType);
   localStorage.setItem("shopOwnerName", ownerName);
   localStorage.setItem("shopBusinessName", businessName);
@@ -2116,7 +2381,7 @@ function saveOwnerSettings() {
 
 function contactSupportWhatsApp() {
   let msg = encodeURIComponent("Hello Opportunity Systems Support! I need help with DukaBook: " + (businessName || "New Business"));
-  window.open("https://wa.me" + msg, "_blank");
+  window.open("https://wa.me/256702671719?text=" + msg, "_blank");
 }
 
 function logoutShopAccount() {
@@ -2125,9 +2390,23 @@ function logoutShopAccount() {
     location.reload();
   }
 }
-
 function downloadBackup() {
-  let dataStr = JSON.stringify({ ownerName: ownerName, businessName: businessName, businessType: businessType, ownerPhone: ownerPhone, sales: sales, debts: debts, stocks: stocks, expenses: expenses, batches: batches, agentBalances: agentBalances, poultryFlocks: poultryFlocks, monthlyArchive: monthlyArchive });
+  let dataStr = JSON.stringify({
+    ownerName: ownerName,
+    businessName: businessName,
+    businessType: businessType,
+    ownerPhone: ownerPhone,
+    ownerAvatarPhoto: ownerAvatarPhoto,
+    sales: sales,
+    debts: debts,
+    stocks: stocks,
+    expenses: expenses,
+    batches: batches,
+    agentBalances: agentBalances,
+    poultryFlocks: poultryFlocks,
+    cattleList: cattleList,
+    monthlyArchive: monthlyArchive
+  });
   let link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([dataStr], { type: "application/json" }));
   link.download = "DukaBook_Backup.json";
@@ -2140,14 +2419,16 @@ function restoreBackup(event) {
     let reader = new FileReader();
     reader.onload = function(e) {
       let data = JSON.parse(e.target.result);
-      localStorage.setItem("shopSales", JSON.stringify(data.sales || []));
-      localStorage.setItem("shopDebts", JSON.stringify(data.debts || []));
-      localStorage.setItem("shopStocks", JSON.stringify(data.stocks || []));
-      localStorage.setItem("shopExpenses", JSON.stringify(data.expenses || []));
-      localStorage.setItem("shopBatches", JSON.stringify(data.batches || []));
+      localStorage.setItem("shopSales", JSON.stringify(data.sales || new Array()));
+      localStorage.setItem("shopDebts", JSON.stringify(data.debts || new Array()));
+      localStorage.setItem("shopStocks", JSON.stringify(data.stocks || new Array()));
+      localStorage.setItem("shopExpenses", JSON.stringify(data.expenses || new Array()));
+      localStorage.setItem("shopBatches", JSON.stringify(data.batches || new Array()));
       localStorage.setItem("shopAgentBalances", JSON.stringify(data.agentBalances || { cash: 0, mtn: 0, airtel: 0, bank: 0 }));
-      localStorage.setItem("shopPoultryFlocks", JSON.stringify(data.poultryFlocks || []));
-      localStorage.setItem("shopMonthlyArchive", JSON.stringify(data.monthlyArchive || []));
+      localStorage.setItem("shopPoultryFlocks", JSON.stringify(data.poultryFlocks || new Array()));
+      localStorage.setItem("shopCattleList", JSON.stringify(data.cattleList || new Array()));
+      localStorage.setItem("shopMonthlyArchive", JSON.stringify(data.monthlyArchive || new Array()));
+      if (data.ownerAvatarPhoto) localStorage.setItem("shopOwnerAvatar", data.ownerAvatarPhoto);
       location.reload();
     };
     reader.readAsText(file);
@@ -2172,17 +2453,34 @@ function markDataChanged() {
 function triggerCloudBackup(isManual) {
   if (ownerPhone !== "" && businessName !== "") {
     let fullSnapshot = JSON.stringify({
-      ownerName: ownerName, businessName: businessName, businessType: businessType, ownerPhone: ownerPhone,
-      sales: sales, debts: debts, stocks: stocks, expenses: expenses, batches: batches,
-      agentBalances: agentBalances, poultryFlocks: poultryFlocks, poultryEggsCollected: poultryEggsCollected,
-      poultryFeedBagsUsed: poultryFeedBagsUsed, monthlyArchive: monthlyArchive
+      businessId: activeBusinessId,
+      ownerName: ownerName,
+      businessName: businessName,
+      businessType: businessType,
+      ownerPhone: ownerPhone,
+      ownerAvatarPhoto: ownerAvatarPhoto,
+      sales: sales,
+      debts: debts,
+      stocks: stocks,
+      expenses: expenses,
+      batches: batches,
+      agentBalances: agentBalances,
+      poultryFlocks: poultryFlocks,
+      poultryEggsCollected: poultryEggsCollected,
+      poultryFeedBagsUsed: poultryFeedBagsUsed,
+      cattleList: cattleList,
+      monthlyArchive: monthlyArchive
     });
     fetch(API_BASE + "/register-shop", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        ownerName: ownerName, businessName: businessName, ownerPhone: ownerPhone,
-        appVersion: APP_VERSION, lastActive: getCurrentDateTime(), fullBackupJson: fullSnapshot
+        ownerName: ownerName,
+        businessName: businessName,
+        ownerPhone: ownerPhone,
+        appVersion: APP_VERSION,
+        lastActive: getCurrentDateTime(),
+        fullBackupJson: fullSnapshot
       })
     })
     .then(function(res) {
@@ -2201,25 +2499,30 @@ function triggerCloudBackup(isManual) {
   }
 }
 
-let foundCloudShopsCache = [];
+let foundCloudShopsCache = new Array();
 
 function applyRestoredShopObject(shopData) {
   if (shopData && shopData.fullBackupJson) {
     let parsed = JSON.parse(shopData.fullBackupJson);
+    let rType = parsed.businessType || "RETAIL";
+    let rName = parsed.businessName || shopData.businessName || "";
+    localStorage.setItem("shopBusinessId", parsed.businessId || ("BIZ-" + normalizeItemKey(rName) + "-" + rType));
     localStorage.setItem("shopOwnerName", parsed.ownerName || shopData.ownerName || "");
-    localStorage.setItem("shopBusinessName", parsed.businessName || shopData.businessName || "");
-    localStorage.setItem("shopBusinessType", parsed.businessType || "RETAIL");
+    localStorage.setItem("shopBusinessName", rName);
+    localStorage.setItem("shopBusinessType", rType);
     localStorage.setItem("shopOwnerPhone", parsed.ownerPhone || shopData.ownerPhone || "");
-    localStorage.setItem("shopSales", JSON.stringify(parsed.sales || []));
-    localStorage.setItem("shopDebts", JSON.stringify(parsed.debts || []));
-    localStorage.setItem("shopStocks", JSON.stringify(parsed.stocks || []));
-    localStorage.setItem("shopExpenses", JSON.stringify(parsed.expenses || []));
-    localStorage.setItem("shopBatches", JSON.stringify(parsed.batches || []));
+    if (parsed.ownerAvatarPhoto) localStorage.setItem("shopOwnerAvatar", parsed.ownerAvatarPhoto);
+    localStorage.setItem("shopSales", JSON.stringify(parsed.sales || new Array()));
+    localStorage.setItem("shopDebts", JSON.stringify(parsed.debts || new Array()));
+    localStorage.setItem("shopStocks", JSON.stringify(parsed.stocks || new Array()));
+    localStorage.setItem("shopExpenses", JSON.stringify(parsed.expenses || new Array()));
+    localStorage.setItem("shopBatches", JSON.stringify(parsed.batches || new Array()));
     localStorage.setItem("shopAgentBalances", JSON.stringify(parsed.agentBalances || { cash: 0, mtn: 0, airtel: 0, bank: 0 }));
-    localStorage.setItem("shopPoultryFlocks", JSON.stringify(parsed.poultryFlocks || []));
+    localStorage.setItem("shopPoultryFlocks", JSON.stringify(parsed.poultryFlocks || new Array()));
     localStorage.setItem("shopPoultryEggsCollected", String(parsed.poultryEggsCollected || 0));
     localStorage.setItem("shopPoultryFeedBagsUsed", String(parsed.poultryFeedBagsUsed || 0));
-    localStorage.setItem("shopMonthlyArchive", JSON.stringify(parsed.monthlyArchive || []));
+    localStorage.setItem("shopCattleList", JSON.stringify(parsed.cattleList || new Array()));
+    localStorage.setItem("shopMonthlyArchive", JSON.stringify(parsed.monthlyArchive || new Array()));
     location.reload();
   }
 }
@@ -2232,8 +2535,13 @@ function restoreFromCloud() {
   document.getElementById("dukabookRestoreModal").classList.remove("hidden");
 }
 
-function closeRestoreModal() { document.getElementById("dukabookRestoreModal").classList.add("hidden"); }
-function selectCloudShopByIndex(idx) { if (foundCloudShopsCache[idx]) applyRestoredShopObject(foundCloudShopsCache[idx]); }
+function closeRestoreModal() {
+  document.getElementById("dukabookRestoreModal").classList.add("hidden");
+}
+
+function selectCloudShopByIndex(idx) {
+  if (foundCloudShopsCache[idx]) applyRestoredShopObject(foundCloudShopsCache[idx]);
+}
 
 function searchCloudBusinesses() {
   let phoneToFind = document.getElementById("restorePhoneInput").value.trim();
@@ -2245,18 +2553,29 @@ function searchCloudBusinesses() {
       .then(function(res) {
         if (res.ok) {
           res.json().then(function(shopList) {
-            if (Array.isArray(shopList) && shopList.length === 1) {
-              applyRestoredShopObject(shopList[0]);
-            } else if (Array.isArray(shopList) && shopList.length > 1) {
-              foundCloudShopsCache = shopList;
-              msgBox.innerText = "";
-              let btnsHtml = "";
+            if (Array.isArray(shopList) && shopList.length > 0) {
+              let seen = {};
+              let deduped = new Array();
               for (let i = 0; i < shopList.length; i++) {
-                btnsHtml += "<button class='btn' style='margin-bottom:6px; text-align:left;' onclick='selectCloudShopByIndex(" + i + ")'>" + (i + 1) + ". " + (shopList[i].businessName || "Business") + "</button>";
+                let k = normalizeItemKey(shopList[i].businessName || "");
+                if (!seen[k]) {
+                  seen[k] = true;
+                  deduped.push(shopList[i]);
+                }
               }
-              document.getElementById("restoreBusinessButtons").innerHTML = btnsHtml;
-              document.getElementById("restoreStepPhone").classList.add("hidden");
-              document.getElementById("restoreStepPick").classList.remove("hidden");
+              if (deduped.length === 1) {
+                applyRestoredShopObject(deduped[0]);
+              } else {
+                foundCloudShopsCache = deduped;
+                msgBox.innerText = "";
+                let btnsHtml = "";
+                for (let j = 0; j < deduped.length; j++) {
+                  btnsHtml += "<button class='btn' style='margin-bottom:6px; text-align:left;' onclick='selectCloudShopByIndex(" + j + ")'>" + (j + 1) + ". " + (deduped[j].businessName || "Business") + "</button>";
+                }
+                document.getElementById("restoreBusinessButtons").innerHTML = btnsHtml;
+                document.getElementById("restoreStepPhone").classList.add("hidden");
+                document.getElementById("restoreStepPick").classList.remove("hidden");
+              }
             } else {
               msgBox.style.color = "#dc2626";
               msgBox.innerText = "No cloud backup found for that phone number.";
@@ -2264,10 +2583,11 @@ function searchCloudBusinesses() {
           });
         }
       })
-      .catch(function() { msgBox.innerText = "No internet connection."; });
+      .catch(function() {
+        msgBox.innerText = "No internet connection.";
+      });
   }
 }
-
 function openAdminView() {
   let cleanMyPhone = ownerPhone.replace(/[^0-9]/g, "");
   if (cleanMyPhone.slice(-9) === "702671719" || window.location.search.indexOf("admin=true") !== -1) {
@@ -2286,8 +2606,8 @@ function openAdminView() {
                 if (item.fullBackupJson) {
                   try {
                     let b = JSON.parse(item.fullBackupJson);
-                    stockCount = (b.stocks || []).length;
-                    for (let j = 0; j < (b.sales || []).length; j++) {
+                    stockCount = (b.stocks || new Array()).length;
+                    for (let j = 0; j < (b.sales || new Array()).length; j++) {
                       salesSum += (b.sales[j].amount || 0);
                     }
                   } catch (e) {}
