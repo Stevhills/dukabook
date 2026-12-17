@@ -105,6 +105,7 @@
       </button>
       <button type="button" class="btn" onclick="openNewEntrySheet()">+ Quick Record Sale / Entry</button>
     </div>
+
     <div id="pageSales" class="hidden">
       <div class="screen-header">
         <div>
@@ -219,6 +220,7 @@
         <button type="button" class="btn" id="btnOpenAddItem" onclick="openAddItemSheet()">+ Add Item</button>
       </div>
     </div>
+
     <div id="pageDebt" class="hidden">
       <div class="screen-header">
         <div>
@@ -250,34 +252,11 @@
       <div class="screen-header">
         <div>
           <h1 id="titlePageMore">More & Reports</h1>
-          <p class="screen-subtitle" id="subPageMore">Closing report, cash count & settings</p>
+          <p class="screen-subtitle" id="subPageMore">Workers, closing report, cash count & settings</p>
         </div>
         <button type="button" class="pill-action-btn" onclick="togglePageHelp('EXPENSES')">? Help</button>
       </div>
       <div id="helpBox_EXPENSES" class="hidden"></div>
-
-      <div id="poultryBatchReportCard" class="stat-card hidden" style="background:#ffffff; color:#000000; border:2px solid #15803d;">
-        <div style="text-align:center; margin-bottom:6px;">
-          <img src="logo.png" class="brand-logo" alt="Opportunity Systems" style="width:46px; height:auto;">
-          <div style="font-size:10px; font-weight:bold;">POULTRY FLOCK PROFIT & LOSS STATEMENT</div>
-        </div>
-        <h3 id="pBatchRepTitle" style="margin:4px 0; text-align:center; color:#15803d;">BATCH REPORT</h3>
-        <div id="pBatchRepBody" style="font-size:13px; line-height:1.6;"></div>
-        <button type="button" class="btn no-print" onclick="window.print()" style="margin-top:8px;">Print Batch P&L Report</button>
-        <button type="button" class="btn btn-green no-print" id="btnShareBatchWa" style="margin-top:6px;">Send Batch Report to WhatsApp</button>
-        <button type="button" class="btn btn-dark no-print" onclick="document.getElementById('poultryBatchReportCard').classList.add('hidden')" style="margin-top:6px;">Hide Batch Report</button>
-      </div>
-
-      <div id="cattleLivestockReportCard" class="stat-card hidden" style="background:#ffffff; color:#000000; border:2px solid #1e3a8a; font-family:monospace;">
-        <div style="text-align:center; margin-bottom:6px;">
-          <img src="logo.png" class="brand-logo" alt="Opportunity Systems" style="width:46px; height:auto;">
-          <div style="font-size:11px; font-weight:bold;">DUKABOOK LIVESTOCK PROFIT & LOSS REPORT</div>
-        </div>
-        <div id="cattleRepBody" style="font-size:12px; line-height:1.55;"></div>
-        <button type="button" class="btn no-print" onclick="window.print()" style="margin-top:8px; font-family:sans-serif;">Print Livestock P&L Report</button>
-        <button type="button" class="btn btn-green no-print" id="btnShareCattleWa" style="margin-top:6px; font-family:sans-serif;">Send Cow P&L to WhatsApp</button>
-        <button type="button" class="btn btn-dark no-print" onclick="document.getElementById('cattleLivestockReportCard').classList.add('hidden')" style="margin-top:6px; font-family:sans-serif;">Hide Report</button>
-      </div>
 
       <div id="poultryVaccineManager" class="hidden" style="margin-bottom:14px;">
         <div class="section-row">
@@ -292,6 +271,17 @@
           <button type="button" class="mini-btn" onclick="openNewBatchSheet()">+ New Batch</button>
         </div>
         <div id="batchContainer"></div>
+      </div>
+
+      <div class="form-section no-print" style="border-left:4px solid #15803d;">
+        <div class="section-row" style="margin-top:0;">
+          <h3>Workers & Salaries (<span id="activeWorkersCount">0</span>)</h3>
+          <button type="button" class="mini-btn bg-green" onclick="openAddWorkerModal()">+ Add Worker</button>
+        </div>
+        <p style="font-size:12px; color:#64748b; margin:2px 0 8px 0;">
+          Monthly Payroll Total: <strong style="color:#1e293b;">UGX <span id="monthlyPayrollTotal">0</span></strong>
+        </p>
+        <div id="workersCardsList"></div>
       </div>
 
       <div class="form-section">
@@ -313,6 +303,7 @@
         <input type="number" id="countedCashInput" placeholder="Actual Cash Counted (UGX)" oninput="checkDrawerBalance()">
         <div id="drawerBalanceResult" style="margin-top:8px; font-size:13px; font-weight:800; color:#1e3a8a;">Expected Cash: 0 UGX</div>
       </div>
+
       <div class="stat-card" id="printableReportCard" style="background:#ffffff; color:#000000; border:2px solid #1e293b;">
         <div style="text-align:center; margin-bottom:6px;">
           <img src="logo.png" class="brand-logo" alt="Opportunity Systems" style="width:52px; height:auto;">
@@ -320,70 +311,74 @@
         </div>
         <h3 style="margin:0 0 4px 0; text-align:center; text-transform:uppercase;" id="repShopHeader">DUKABOOK CLOSING REPORT</h3>
         <p style="margin:0 0 6px 0; text-align:center; font-size:11px; font-weight:bold;" id="repBusinessTypeBadge">RETAIL SHOP LEDGER</p>
-        <p><strong>Opening Date & Time:</strong> <span id="repOpeningTime">--</span></p>
-        <p><strong>Closing Date & Time:</strong> <span id="reportDateLabel">--</span></p>
-        <hr style="border:0; border-top:1px solid #000000; margin:8px 0;">
 
-        <div id="repPoultrySummary" class="hidden" style="margin-bottom:8px; padding-bottom:6px; border-bottom:1px dashed #000000;">
-          <p style="font-size:14px;"><strong>POULTRY FLOCK & EGG SUMMARY:</strong></p>
-          <p>• Live Flock Status: <span id="repPoultryAlive">0 Birds</span></p>
-          <p>• Eggs Collected Today: <span id="repPoultryEggs">0 Trays</span></p>
-          <p>• Feed Consumed Today: <span id="repPoultryFeed">0 Bags</span></p>
+        <div id="livestockReportSelectorBar" class="hidden no-print" style="margin:6px 0; padding:6px; background:#eff6ff; border:1px solid #93c5fd; border-radius:6px;">
+          <label id="lblLivestockSelector" style="margin:0 0 4px 0; font-size:11px; color:#1e3a8a;">Select Animal Ear Tag / Flock Batch for P&L Report:</label>
+          <select id="reportSubjectSelect" onchange="updateReportsScreen()" style="margin:0; padding:6px; font-size:12px;"></select>
         </div>
+        <div id="customLivestockLedgerContainer" class="hidden" style="font-family:monospace; font-size:12px; line-height:1.55;"></div>
 
-        <div id="repStandardSummary">
-          <p style="font-size:15px;"><strong>1. NET SALES (After Expenses): <span id="repNetSalesFirst">0</span> UGX</strong></p>
-          <p><strong>Total Revenue (Gross Day Sales):</strong> <span id="repTotalSales">0</span> UGX</p>
-          <p>• Physical Cash Sales: <span id="repCashSales">0</span> UGX</p>
-          <p>• MTN MoMo Sales: <span id="repMtnSales">0</span> UGX</p>
-          <p>• Airtel Money Sales: <span id="repAirtelSales">0</span> UGX</p>
-          <p>• Bank / Card Sales: <span id="repCardSales">0</span> UGX</p>
-          <p><strong>Expected Cash in Drawer:</strong> <span id="repDrawerCash">0</span> UGX</p>
-          <p id="repCashCountRow"><strong>Actual Cash Counted:</strong> <span id="repCountedCash">Not counted</span></p>
-          <p id="repShelfRow"><strong>Expected Sales on Shelf:</strong> <span id="repShelfSales">0</span> UGX</p>
-          <p><strong>Total Unpaid Credit / Mabanja:</strong> <span id="repMabanja">0</span> UGX</p>
-          <p><strong>True Net Profit (Owner PIN):</strong> <span id="repNetProfit">*** Locked ***</span></p>
+        <div id="retailLedgerWrapper">
+          <p><strong>Opening Date & Time:</strong> <span id="repOpeningTime">--</span></p>
+          <p><strong>Closing Date & Time:</strong> <span id="reportDateLabel">--</span></p>
+          <hr style="border:0; border-top:1px solid #000000; margin:8px 0;">
+
+          <div id="repStandardSummary">
+            <p style="font-size:15px;"><strong>1. NET SALES (After Expenses): <span id="repNetSalesFirst">0</span> UGX</strong></p>
+            <p><strong>Total Revenue (Gross Day Sales):</strong> <span id="repTotalSales">0</span> UGX</p>
+            <p>• Physical Cash Sales: <span id="repCashSales">0</span> UGX</p>
+            <p>• MTN MoMo Sales: <span id="repMtnSales">0</span> UGX</p>
+            <p>• Airtel Money Sales: <span id="repAirtelSales">0</span> UGX</p>
+            <p>• Bank / Card Sales: <span id="repCardSales">0</span> UGX</p>
+            <p><strong>Expected Cash in Drawer:</strong> <span id="repDrawerCash">0</span> UGX</p>
+            <p id="repCashCountRow"><strong>Actual Cash Counted:</strong> <span id="repCountedCash">Not counted</span></p>
+            <p id="repShelfRow"><strong>Expected Sales on Shelf:</strong> <span id="repShelfSales">0</span> UGX</p>
+            <p><strong>Total Unpaid Credit / Mabanja:</strong> <span id="repMabanja">0</span> UGX</p>
+            <p><strong>Active Workers & Monthly Payroll:</strong> <span id="repWorkersSummary">0 Staff (UGX 0/mo)</span></p>
+            <p><strong>True Net Profit (Owner PIN):</strong> <span id="repNetProfit">*** Locked ***</span></p>
+          </div>
+
+          <div id="repAgentSummary" class="hidden">
+            <p style="font-size:15px;"><strong>1. NET AGENT COMMISSION (After Expenses): <span id="repAgentNetComm">0</span> UGX</strong></p>
+            <p><strong>Gross Commission Earned:</strong> <span id="repAgentGrossComm">0</span> UGX</p>
+            <p><strong>Total Cash-In (Deposits + Airtime/Yaka):</strong> <span id="repAgentDeposits">0</span> UGX</p>
+            <p><strong>Total Cash-Out (Withdrawals Paid):</strong> <span id="repAgentWithdraws">0</span> UGX</p>
+            <hr style="border:0; border-top:1px dashed #000000; margin:6px 0;">
+            <p><strong>Closing Physical Cash in Drawer:</strong> <span id="repAgentClosingCash">0</span> UGX</p>
+            <p>• Closing MTN MoMo Float: <span id="repAgentClosingMtn">0</span> UGX</p>
+            <p>• Closing Airtel Money Float: <span id="repAgentClosingAirtel">0</span> UGX</p>
+            <p>• Closing Bank / Other Float: <span id="repAgentClosingBank">0</span> UGX</p>
+            <p><strong>Total Closing Capital (Cash + All Floats):</strong> <span id="repAgentTotalCapital">0</span> UGX</p>
+          </div>
+
+          <hr style="border:0; border-top:1px solid #000000; margin:8px 0;">
+          <p style="margin-bottom:4px;"><strong id="repSec2Title">2. ITEMS SOLD BY CATEGORY:</strong></p>
+          <div id="repCategoryBreakdown" style="font-size:12px; margin-bottom:8px;">No records yet.</div>
+
+          <hr style="border:0; border-top:1px solid #000000; margin:8px 0;">
+          <p style="margin-bottom:4px;"><strong id="repSec3Title">3. BEST-SELLING ITEMS OF THE DAY:</strong></p>
+          <div id="repBestSellers" style="font-size:12px; font-weight:bold; margin-bottom:8px;">No records yet.</div>
+
+          <hr style="border:0; border-top:1px solid #000000; margin:8px 0;">
+          <p style="margin-bottom:4px;"><strong>4. DAILY EXPENSES & SALARIES LOG (Total: -<span id="repExpenses">0</span> UGX):</strong></p>
+          <table style="width:100%; border-collapse:collapse; font-size:12px; margin-top:4px;">
+            <thead>
+              <tr>
+                <th style="border:1px solid #000000; padding:4px; text-align:left;">Time</th>
+                <th style="border:1px solid #000000; padding:4px; text-align:left;">Expense / Salary Description</th>
+                <th style="border:1px solid #000000; padding:4px; text-align:right;">Amount (UGX)</th>
+              </tr>
+            </thead>
+            <tbody id="repExpenseLogBody">
+              <tr><td colspan="3" style="border:1px solid #000000; padding:4px;">No expenses logged today.</td></tr>
+            </tbody>
+          </table>
         </div>
-
-        <div id="repAgentSummary" class="hidden">
-          <p style="font-size:15px;"><strong>1. NET AGENT COMMISSION (After Expenses): <span id="repAgentNetComm">0</span> UGX</strong></p>
-          <p><strong>Gross Commission Earned:</strong> <span id="repAgentGrossComm">0</span> UGX</p>
-          <p><strong>Total Cash-In (Deposits + Airtime/Yaka):</strong> <span id="repAgentDeposits">0</span> UGX</p>
-          <p><strong>Total Cash-Out (Withdrawals Paid):</strong> <span id="repAgentWithdraws">0</span> UGX</p>
-          <hr style="border:0; border-top:1px dashed #000000; margin:6px 0;">
-          <p><strong>Closing Physical Cash in Drawer:</strong> <span id="repAgentClosingCash">0</span> UGX</p>
-          <p>• Closing MTN MoMo Float: <span id="repAgentClosingMtn">0</span> UGX</p>
-          <p>• Closing Airtel Money Float: <span id="repAgentClosingAirtel">0</span> UGX</p>
-          <p>• Closing Bank / Other Float: <span id="repAgentClosingBank">0</span> UGX</p>
-          <p><strong>Total Closing Capital (Cash + All Floats):</strong> <span id="repAgentTotalCapital">0</span> UGX</p>
-        </div>
-
-        <hr style="border:0; border-top:1px solid #000000; margin:8px 0;">
-        <p style="margin-bottom:4px;"><strong id="repSec2Title">2. ITEMS SOLD BY CATEGORY:</strong></p>
-        <div id="repCategoryBreakdown" style="font-size:12px; margin-bottom:8px;">No records yet.</div>
-
-        <hr style="border:0; border-top:1px solid #000000; margin:8px 0;">
-        <p style="margin-bottom:4px;"><strong id="repSec3Title">3. BEST-SELLING ITEMS OF THE DAY:</strong></p>
-        <div id="repBestSellers" style="font-size:12px; font-weight:bold; margin-bottom:8px;">No records yet.</div>
-
-        <hr style="border:0; border-top:1px solid #000000; margin:8px 0;">
-        <p style="margin-bottom:4px;"><strong>4. DAILY EXPENSES LOG (Total: -<span id="repExpenses">0</span> UGX):</strong></p>
-        <table style="width:100%; border-collapse:collapse; font-size:12px; margin-top:4px;">
-          <thead>
-            <tr>
-              <th style="border:1px solid #000000; padding:4px; text-align:left;">Time</th>
-              <th style="border:1px solid #000000; padding:4px; text-align:left;">Expense Description</th>
-              <th style="border:1px solid #000000; padding:4px; text-align:right;">Amount (UGX)</th>
-            </tr>
-          </thead>
-          <tbody id="repExpenseLogBody">
-            <tr><td colspan="3" style="border:1px solid #000000; padding:4px;">No expenses logged today.</td></tr>
-          </tbody>
-        </table>
       </div>
-      <button class="btn no-print" onclick="printClosingReport()">Print Daily Report / Save as PDF</button>
+
+      <button class="btn no-print" onclick="printClosingReport()">Print Report / Save as PDF</button>
       <button class="btn btn-purple no-print" onclick="openMonthlyReport()">View / Print Full Month Report</button>
-      <button class="btn btn-green no-print" onclick="sendWhatsAppReport()" style="background:#16a34a;">Send Closing Report to Owner WhatsApp</button>
+      <button class="btn btn-green no-print" onclick="sendWhatsAppReport()" style="background:#16a34a;">Send Report to Owner WhatsApp</button>
       <button class="btn btn-red no-print" onclick="closeDay()">Archive & Start New Day (Owner PIN)</button>
 
       <div id="monthlyReportCard" class="stat-card hidden" style="margin-top:14px; border:2px solid #000000; background:#ffffff; color:#000000;">
@@ -392,7 +387,6 @@
         <button class="btn no-print" onclick="printMonthlyReport()" style="margin-top:8px;">Print Monthly Report</button>
         <button class="btn btn-red no-print" onclick="closeMonthlyReport()" style="margin-top:6px;">Hide Monthly Report</button>
       </div>
-
       <div class="form-section no-print" style="margin-top:16px;">
         <h3 style="margin:0 0 8px 0; font-size:15px; color:#1e3a8a;">Owner Profile & Business Type</h3>
         <select id="settingsBusinessType">
@@ -427,10 +421,11 @@
   <div style="text-align:center; font-size:11px; color:#475569; border-top:1px dashed #cbd5e1; margin-top:18px; padding:12px 8px 6px 8px; line-height:1.5;">
     <img src="logo.png" class="brand-logo" alt="Opportunity Systems" style="width:48px; height:auto; vertical-align:middle; margin-bottom:4px;"><br>
     <strong>&copy; 2026 Opportunity Systems. All Rights Reserved.</strong><br>
-    DukaBook Business Co-Manager • <strong>Version <span id="footerAppVersion">2.5</span></strong> • Kampala, Uganda<br>
+    DukaBook Business Co-Manager • <strong>Version <span id="footerAppVersion">2.6</span></strong> • Kampala, Uganda<br>
     Support & Inquiries: <strong>+256 702 671 719</strong> • WhatsApp Support Available
   </div>
 </div>
+
 <div id="newEntrySheet" class="sheet-overlay hidden no-print">
   <div class="sheet-card">
     <div class="sheet-header">
@@ -612,6 +607,7 @@
     </div>
   </div>
 </div>
+
 <div id="addDebtSheet" class="sheet-overlay hidden no-print">
   <div class="sheet-card">
     <div class="sheet-header">
@@ -668,6 +664,7 @@
     <button class="btn btn-purple" onclick="startNewBatch()">Start Batch</button>
   </div>
 </div>
+
 <div id="dukabookRestoreModal" class="sheet-overlay hidden no-print">
   <div class="sheet-card" style="border-top:4px solid #1e3a8a;">
     <div style="text-align:center; margin-bottom:8px;">
